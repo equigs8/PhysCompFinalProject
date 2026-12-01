@@ -12,4 +12,5 @@ public:
   void onEnter(sdk::Console& console) override;
   void onUpdate(sdk::Console& console, float dt) override;
   void onRender(sdk::Console& console) override { (void)console; }
+  void onExit(sdk::Console& console) override;
 };
