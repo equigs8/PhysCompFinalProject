@@ -12,12 +12,13 @@
 #include <Adafruit_GFX.h>
 #include <Adafruit_ILI9341.h>
 #include <math.h>
-#include "qrCode.h"
 
-// Handheld Game SDK & Registered Games
+// Handheld Game SDK, Settings & Registered Games
 #include "sdk/BoardConfig.h"
 #include "sdk/Console.h"
 #include "sdk/GameRegistry.h"
+#include "sdk/Settings.h"
+#include "SettingsMenu.h"
 #include "games/GameList.h"
 
 // ==============================================================================
@@ -26,6 +27,7 @@
 
 Adafruit_ILI9341 tft = Adafruit_ILI9341(TFT_CS, TFT_DC, TFT_RST);
 sdk::Console console(tft);
+SettingsMenu settingsMenu;
 
 enum SystemState {
   STATE_NEW_MENU,
@@ -58,6 +60,7 @@ void goHome() {
   if (console.hasActiveGame()) {
     console.exitGame();
   }
+  console.audio.stop();
   currentState = STATE_NEW_MENU;
   drawNewMenu();
   delay(300); // Debounce
@@ -116,75 +119,24 @@ void settingsSelected() {
 }
 
 // ==============================================================================
-// 3. SETTINGS MENU
+// 3. SETTINGS MENU (DELEGATED TO SettingsMenu)
 // ==============================================================================
 
-int previousSettingsMenuSelection = 0;
-int settingsMenuSelection = 0;
-const int numSettingsMenu = 2;
-const char* settingsMenu[2] = {"Volume", "Coming Soon..."};
-
-void drawSettingsMenuCursor(int previousSelection, int currentSelection) {
-  tft.fillRect(0, previousSelection * 40, tft.width(), 40, BLACK);
-  tft.setCursor(0, previousSelection * 40);
-  tft.setTextColor(WHITE);
-  tft.setTextSize(2);
-  tft.println(settingsMenu[previousSelection]);
-
-  tft.fillRect(0, currentSelection * 40, tft.width(), 40, BLACK);
-  tft.setCursor(0, currentSelection * 40);
-  tft.setTextColor(YELLOW);
-  tft.setTextSize(2);
-  tft.println(settingsMenu[currentSelection]);
-  tft.setTextColor(WHITE);
-  previousSettingsMenuSelection = currentSelection;
-}
-
-void drawSettingsMenu(int previousSelection, int currentSelection) {
-  (void)previousSelection;
-  tft.fillScreen(BLACK);
-  tft.setFont();
-  tft.setTextSize(2);
-
-  for (int i = 0; i < numSettingsMenu; i++) {
-    tft.setCursor(0, i * 40);
-    tft.setTextColor((i == currentSelection) ? YELLOW : WHITE);
-    tft.println(settingsMenu[i]);
-  }
-  tft.setTextColor(WHITE);
-  previousSettingsMenuSelection = currentSelection;
+void resetSettings() {
+  unsigned long now = millis();
+  console.input.update(now);
+  console.input.clearEdges();
+  settingsMenu.enter(console);
 }
 
 void handleSettingsInput() {
-  static unsigned long lastMoveTime = 0;
-  const unsigned long moveDelay = 200;
-  unsigned long currentTime = millis();
-
-  if (currentTime - lastMoveTime >= moveDelay) {
-    bool moved = false;
-
-    if (digitalRead(PIN_UP) == LOW) {
-      settingsMenuSelection = max(0, settingsMenuSelection - 1);
-      moved = true;
-    } else if (digitalRead(PIN_DOWN) == LOW) {
-      settingsMenuSelection = min(numSettingsMenu - 1, settingsMenuSelection + 1);
-      moved = true;
-    } else if (digitalRead(PIN_BUTTONB) == LOW) {
-      goHome();
-      return;
-    }
-
-    if (moved) {
-      lastMoveTime = currentTime;
-      drawSettingsMenuCursor(previousSettingsMenuSelection, settingsMenuSelection);
-    }
+  unsigned long now = millis();
+  console.input.update(now);
+  console.audio.update(now);
+  settingsMenu.update(console);
+  if (settingsMenu.exitRequested()) {
+    goHome();
   }
-}
-
-void resetSettings() {
-  tft.fillScreen(BLACK);
-  drawSettingsMenu(previousSettingsMenuSelection, settingsMenuSelection);
-  drawSettingsMenuCursor(previousSettingsMenuSelection, settingsMenuSelection);
 }
 
 // ==============================================================================
@@ -202,9 +154,6 @@ static const unsigned char PROGMEM newMenuSettingsGearBits[] = {
   0x88,0x11,0xc8,0x13,0x24,0x24,0x23,0xc4,0x40,0x02,0x2c,0x34,0x12,0x48,0x03,0xc0
 };
 
-#define NEW_MENU_BG_COLOR         0xFFFF
-#define NEW_MENU_TILE_BG_COLOR    0xBDF7
-#define NEW_MENU_CURSOR_HIGHLIGHT 0xFBCA
 #define NEW_MENU_GLIDE_MS         140UL
 #define NEW_MENU_GLIDE_FRAME_MS   16UL
 #define NEW_MENU_PULSE_PERIOD_MS  1200UL
@@ -212,6 +161,10 @@ static const unsigned char PROGMEM newMenuSettingsGearBits[] = {
 #define NEW_MENU_BRACKET_MIN_PAD  5
 #define NEW_MENU_BRACKET_MAX_PAD  8
 #define NEW_MENU_BRACKET_ARM      11
+
+inline sdk::ThemePalette menuTheme() {
+  return sdk::SystemSettings::instance().palette();
+}
 
 struct NewMenuRect {
   int x;
@@ -273,7 +226,8 @@ sdk::Game* getNewMenuGameAtSlot(int slot) {
 }
 
 void drawNewMenuTopTitle(int selection) {
-  tft.fillRect(26, 0, 240, 20, NEW_MENU_TILE_BG_COLOR);
+  auto pal = menuTheme();
+  tft.fillRect(26, 0, 240, 20, pal.topBar);
 
   const char* label = "";
   if (selection == 6) {
@@ -294,23 +248,24 @@ void drawNewMenuTopTitle(int selection) {
   int textWidth = (int)strlen(headerBuf) * 6;
   int xPos = max(28, (320 - textWidth) / 2);
   tft.setFont();
-  tft.setTextColor(0x0000);
+  tft.setTextColor(pal.textPrimary);
   tft.setTextSize(1);
   tft.setCursor(xPos, 6);
   tft.print(headerBuf);
 }
 
 uint16_t getNewMenuPixelColor(int px, int py) {
+  auto pal = menuTheme();
   if (py < 20) {
     if (px >= 3 && px < 19 && py >= 2 && py < 18) {
       int gx = px - 3;
       int gy = py - 2;
       uint8_t byteVal = pgm_read_byte(&newMenuSettingsGearBits[gy * 2 + (gx >> 3)]);
       if (byteVal & (0x80 >> (gx & 7))) {
-        return 0x0000;
+        return pal.textPrimary;
       }
     }
-    return NEW_MENU_TILE_BG_COLOR;
+    return pal.topBar;
   }
 
   for (int i = 0; i < 6; i++) {
@@ -329,11 +284,11 @@ uint16_t getNewMenuPixelColor(int px, int py) {
           }
         }
       }
-      return NEW_MENU_TILE_BG_COLOR;
+      return pal.tileBg;
     }
   }
 
-  return NEW_MENU_BG_COLOR;
+  return pal.bg;
 }
 
 void restoreNewMenuHLine(int x, int y, int w) {
@@ -436,6 +391,7 @@ void drawNewMenuSettingsCorners(uint16_t color) {
 }
 
 void drawNewMenuCursor(int prevSelection, int newSelection) {
+  auto pal = menuTheme();
   unsigned long now = millis();
 
   if (prevSelection < 0) {
@@ -449,9 +405,9 @@ void drawNewMenuCursor(int prevSelection, int newSelection) {
     newMenuAnim.drawnBracketIndex = -1;
     newMenuAnim.drawnBracketPad = -1;
 
-    drawNewMenuBoxOutlineRect(newMenuAnim.drawnRect, CURSOR_COLOR);
+    drawNewMenuBoxOutlineRect(newMenuAnim.drawnRect, pal.accent);
     if (newSelection >= 0 && newSelection < 6) {
-      drawNewMenuCornerBrackets(newSelection, NEW_MENU_BRACKET_MIN_PAD, CURSOR_COLOR);
+      drawNewMenuCornerBrackets(newSelection, NEW_MENU_BRACKET_MIN_PAD, pal.accent);
       newMenuAnim.drawnBracketIndex = newSelection;
       newMenuAnim.drawnBracketPad = NEW_MENU_BRACKET_MIN_PAD;
     }
@@ -461,7 +417,7 @@ void drawNewMenuCursor(int prevSelection, int newSelection) {
   if (prevSelection == newSelection) return;
 
   if (newMenuAnim.drawnBracketIndex != -1) {
-    drawNewMenuCornerBrackets(newMenuAnim.drawnBracketIndex, newMenuAnim.drawnBracketPad, NEW_MENU_BG_COLOR);
+    drawNewMenuCornerBrackets(newMenuAnim.drawnBracketIndex, newMenuAnim.drawnBracketPad, pal.bg);
     newMenuAnim.drawnBracketIndex = -1;
     newMenuAnim.drawnBracketPad = -1;
   }
@@ -479,6 +435,7 @@ void drawNewMenuCursor(int prevSelection, int newSelection) {
 
 void updateNewMenuCursorAnimation() {
   if (!newMenuAnim.hasDrawnRect) return;
+  auto pal = menuTheme();
   unsigned long now = millis();
 
   if (newMenuAnim.active) {
@@ -508,7 +465,7 @@ void updateNewMenuCursorAnimation() {
 
     if (rectChanged) {
       restoreNewMenuBoxOutlineRect(newMenuAnim.drawnRect);
-      uint16_t glideColor = blendRGB565(CURSOR_COLOR, NEW_MENU_CURSOR_HIGHLIGHT, (uint8_t)((1.0f - t) * 140.0f));
+      uint16_t glideColor = blendRGB565(pal.accent, pal.accentSoft, (uint8_t)((1.0f - t) * 140.0f));
       drawNewMenuBoxOutlineRect(nextRect, glideColor);
       newMenuAnim.drawnRect = nextRect;
     }
@@ -516,9 +473,9 @@ void updateNewMenuCursorAnimation() {
     if (t >= 1.0f) {
       newMenuAnim.active = false;
       newMenuAnim.pulseStart = now;
-      drawNewMenuBoxOutlineRect(newMenuAnim.drawnRect, CURSOR_COLOR);
+      drawNewMenuBoxOutlineRect(newMenuAnim.drawnRect, pal.accent);
       if (newMenuSelection >= 0 && newMenuSelection < 6) {
-        drawNewMenuCornerBrackets(newMenuSelection, NEW_MENU_BRACKET_MIN_PAD, CURSOR_COLOR);
+        drawNewMenuCornerBrackets(newMenuSelection, NEW_MENU_BRACKET_MIN_PAD, pal.accent);
         newMenuAnim.drawnBracketIndex = newMenuSelection;
         newMenuAnim.drawnBracketPad = NEW_MENU_BRACKET_MIN_PAD;
       }
@@ -537,16 +494,16 @@ void updateNewMenuCursorAnimation() {
   float phase = (float)((now - newMenuAnim.pulseStart) % NEW_MENU_PULSE_PERIOD_MS) / (float)NEW_MENU_PULSE_PERIOD_MS;
   float wave = 0.5f - 0.5f * cosf(phase * 6.2831853f);
 
-  uint16_t frameColor = blendRGB565(CURSOR_COLOR, NEW_MENU_CURSOR_HIGHLIGHT, (uint8_t)(wave * 200.0f));
+  uint16_t frameColor = blendRGB565(pal.accent, pal.accentSoft, (uint8_t)(wave * 200.0f));
   drawNewMenuBoxOutlineRect(newMenuAnim.drawnRect, frameColor);
 
   if (newMenuSelection >= 0 && newMenuSelection < 6) {
     int targetPad = NEW_MENU_BRACKET_MIN_PAD + (int)lroundf(wave * (float)(NEW_MENU_BRACKET_MAX_PAD - NEW_MENU_BRACKET_MIN_PAD));
-    uint16_t bracketColor = blendRGB565(CURSOR_COLOR, NEW_MENU_CURSOR_HIGHLIGHT, (uint8_t)(wave * 255.0f));
+    uint16_t bracketColor = blendRGB565(pal.accent, pal.accentSoft, (uint8_t)(wave * 255.0f));
 
     if (newMenuAnim.drawnBracketIndex != newMenuSelection || newMenuAnim.drawnBracketPad != targetPad) {
       if (newMenuAnim.drawnBracketIndex != -1) {
-        drawNewMenuCornerBrackets(newMenuAnim.drawnBracketIndex, newMenuAnim.drawnBracketPad, NEW_MENU_BG_COLOR);
+        drawNewMenuCornerBrackets(newMenuAnim.drawnBracketIndex, newMenuAnim.drawnBracketPad, pal.bg);
       }
       drawNewMenuCornerBrackets(newMenuSelection, targetPad, bracketColor);
       newMenuAnim.drawnBracketIndex = newMenuSelection;
@@ -561,44 +518,46 @@ void updateNewMenuCursorAnimation() {
 }
 
 void playNewMenuSelectAnimation(int selection) {
+  auto pal = menuTheme();
   if (newMenuAnim.active) {
     restoreNewMenuBoxOutlineRect(newMenuAnim.drawnRect);
     newMenuAnim.drawnRect = newMenuAnim.targetRect;
     newMenuAnim.active = false;
   }
   if (newMenuAnim.drawnBracketIndex != -1) {
-    drawNewMenuCornerBrackets(newMenuAnim.drawnBracketIndex, newMenuAnim.drawnBracketPad, NEW_MENU_BG_COLOR);
+    drawNewMenuCornerBrackets(newMenuAnim.drawnBracketIndex, newMenuAnim.drawnBracketPad, pal.bg);
     newMenuAnim.drawnBracketIndex = -1;
     newMenuAnim.drawnBracketPad = -1;
   }
 
-  uint16_t flashColor = blendRGB565(CURSOR_COLOR, WHITE, 190);
+  uint16_t flashColor = blendRGB565(pal.accent, WHITE, 190);
   if (selection >= 0 && selection < 6) {
-    drawNewMenuBoxOutlineRect(newMenuAnim.drawnRect, NEW_MENU_CURSOR_HIGHLIGHT);
-    drawNewMenuCornerBrackets(selection, NEW_MENU_BRACKET_MIN_PAD - 1, CURSOR_COLOR);
+    drawNewMenuBoxOutlineRect(newMenuAnim.drawnRect, pal.accentSoft);
+    drawNewMenuCornerBrackets(selection, NEW_MENU_BRACKET_MIN_PAD - 1, pal.accent);
     delay(35);
-    drawNewMenuCornerBrackets(selection, NEW_MENU_BRACKET_MIN_PAD - 1, NEW_MENU_BG_COLOR);
+    drawNewMenuCornerBrackets(selection, NEW_MENU_BRACKET_MIN_PAD - 1, pal.bg);
     drawNewMenuBoxOutlineRect(newMenuAnim.drawnRect, flashColor);
     delay(35);
-    drawNewMenuBoxOutlineRect(newMenuAnim.drawnRect, CURSOR_COLOR);
+    drawNewMenuBoxOutlineRect(newMenuAnim.drawnRect, pal.accent);
     delay(25);
   } else if (selection == 6) {
     drawNewMenuBoxOutlineRect(newMenuAnim.drawnRect, flashColor);
     delay(45);
-    drawNewMenuBoxOutlineRect(newMenuAnim.drawnRect, CURSOR_COLOR);
+    drawNewMenuBoxOutlineRect(newMenuAnim.drawnRect, pal.accent);
     delay(35);
   }
 }
 
 void drawNewMenu() {
-  tft.fillScreen(0x0);
-  tft.fillRect(0, 20, 320, 220, NEW_MENU_BG_COLOR);
+  auto pal = menuTheme();
+  tft.fillScreen(pal.bg);
+  tft.fillRect(0, 20, 320, 220, pal.bg);
 
   // Dynamically draw the 3x2 app grid from sdk::GameRegistry
   for (int i = 0; i < 6; i++) {
     int tx = newMenuAppX[i];
     int ty = newMenuAppY[i];
-    tft.fillRect(tx, ty, 64, 64, NEW_MENU_TILE_BG_COLOR);
+    tft.fillRect(tx, ty, 64, 64, pal.tileBg);
 
     sdk::Game* game = getNewMenuGameAtSlot(i);
     if (game) {
@@ -611,11 +570,11 @@ void drawNewMenu() {
   }
 
   // Top Bar
-  tft.fillRect(0, 0, 320, 20, NEW_MENU_TILE_BG_COLOR);
-  tft.drawBitmap(3, 2, newMenuSettingsGearBits, 16, 16, 0x0);
+  tft.fillRect(0, 0, 320, 20, pal.topBar);
+  tft.drawBitmap(3, 2, newMenuSettingsGearBits, 16, 16, pal.textPrimary);
   drawNewMenuTopTitle(newMenuSelection);
 
-  tft.setTextColor(0x0);
+  tft.setTextColor(pal.textPrimary);
   tft.setTextSize(1);
   tft.setCursor(285, 6);
   tft.print("12:45");
@@ -679,9 +638,11 @@ void handleNewMenuInput() {
 
     if (pageChanged) {
       lastMoveTime = currentTime;
+      console.audio.playMove();
       drawNewMenu();
     } else if (moved) {
       lastMoveTime = currentTime;
+      console.audio.playMove();
       drawNewMenuTopTitle(newMenuSelection);
       drawNewMenuCursor(prevSelection, newMenuSelection);
     }
@@ -691,12 +652,14 @@ void handleNewMenuInput() {
 
   if (digitalRead(PIN_BUTTONA) == LOW) {
     if (newMenuSelection == 6) {
+      console.audio.playSelect();
       playNewMenuSelectAnimation(6);
       settingsSelected();
       delay(200);
     } else {
       sdk::Game* selectedGame = getNewMenuGameAtSlot(newMenuSelection);
       if (selectedGame) {
+        console.audio.playSelect();
         playNewMenuSelectAnimation(newMenuSelection);
         currentState = STATE_GAME;
         console.launchGame(selectedGame);
@@ -704,10 +667,6 @@ void handleNewMenuInput() {
       delay(200);
     }
   }
-}
-
-void drawQRCode() {
-  tft.drawBitmap(0, 0, QR_CODE_BITS, 135, 135, WHITE, BLACK);
 }
 
 // ==============================================================================
@@ -724,15 +683,17 @@ void setup() {
   tft.setRotation(TFT_ROTATION);
 
   console.begin();
+  sdk::SystemSettings::instance().load(console.audio);
   registerAllGames();
 
-  tft.fillScreen(MAIN_MENU_COLOR);
+  tft.fillScreen(menuTheme().bg);
   drawNewMenu();
 
   Serial.println("Starting up...");
 }
 
 void loop() {
+  console.audio.update(millis());
   handleGeneralInput();
 
   switch (currentState) {
