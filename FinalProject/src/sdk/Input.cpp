@@ -32,27 +32,33 @@ void Input::update(unsigned long nowMs) {
   for (uint8_t i = 0; i < BTN_COUNT; ++i) {
     prevStableState_[i] = stableState_[i];
     bool reading = (digitalRead(pins_[i]) == LOW);
+    rawState_[i] = reading;
 
-    if (reading != rawState_[i]) {
-      rawState_[i] = reading;
+    // Leading-edge lockout debounce: accept state transitions immediately
+    // once DEBOUNCE_MS has elapsed since the previous accepted transition.
+    // This eliminates dropped short taps when frames take >20ms (e.g. Wokwi SPI).
+    if (reading != stableState_[i] && (nowMs - lastDebounceMs_[i]) >= DEBOUNCE_MS) {
+      stableState_[i] = reading;
       lastDebounceMs_[i] = nowMs;
-    }
-
-    if ((nowMs - lastDebounceMs_[i]) >= DEBOUNCE_MS) {
-      if (reading != stableState_[i]) {
-        stableState_[i] = reading;
-        if (stableState_[i]) {
-          pressStartMs_[i] = nowMs;
-          lastRepeatMs_[i] = nowMs;
-        }
+      if (stableState_[i]) {
+        pressStartMs_[i] = nowMs;
+        lastRepeatMs_[i] = nowMs;
       }
     }
   }
 }
 
 void Input::clearEdges() {
+  unsigned long now = millis();
+  lastUpdateMs_ = now;
   for (uint8_t i = 0; i < BTN_COUNT; ++i) {
-    prevStableState_[i] = stableState_[i];
+    bool down = (digitalRead(pins_[i]) == LOW);
+    rawState_[i] = down;
+    stableState_[i] = down;
+    prevStableState_[i] = down;
+    lastDebounceMs_[i] = now;
+    pressStartMs_[i] = now;
+    lastRepeatMs_[i] = now;
   }
 }
 

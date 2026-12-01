@@ -67,10 +67,10 @@ void Console::tick() {
 
   if (activeGame_->usesFramebuffer()) {
     uint16_t interval = activeGame_->renderIntervalMs();
-    if (interval == 0 || (now - lastRenderMs_) >= interval) {
+    if (activeGame_->shouldRender() && (interval == 0 || (now - lastRenderMs_) >= interval)) {
       activeGame_->onRender(*this);
       display.present();
-      lastRenderMs_ = now;
+      lastRenderMs_ = millis();
     }
   } else {
     activeGame_->onRender(*this);

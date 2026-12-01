@@ -14,6 +14,7 @@
 #include "chess/ChessGame.h"
 #include "snake/SnakeGame.h"
 #include "star_blaster/StarBlasterGame.h"
+#include "roguelike/RoguelikeGame.h"
 
 inline void registerAllGames() {
   static TicTacToeGame gameInstance_0;
@@ -26,4 +27,6 @@ inline void registerAllGames() {
   sdk::GameRegistry::registerGame(&gameInstance_3);
   static StarBlasterGame gameInstance_4;
   sdk::GameRegistry::registerGame(&gameInstance_4);
+  static RoguelikeGame gameInstance_5;
+  sdk::GameRegistry::registerGame(&gameInstance_5);
 }

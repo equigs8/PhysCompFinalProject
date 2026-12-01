@@ -32,6 +32,9 @@ public:
   // Target render interval in ms for framebuffer games (default: 33ms = ~30 FPS)
   virtual uint16_t renderIntervalMs() const { return 33; }
 
+  // Return false to skip redundant framebuffer blits when nothing changed visually
+  virtual bool shouldRender() const { return true; }
+
   // Called once when the game is launched from the main menu
   virtual void onEnter(Console& console) = 0;
 
