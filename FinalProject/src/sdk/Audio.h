@@ -39,7 +39,7 @@ public:
 
 private:
   uint8_t volume_ = 70;
-  bool muted_ = false;
+  bool muted_ = true;
   bool playing_ = false;
   unsigned long stopAtMs_ = 0;
 };

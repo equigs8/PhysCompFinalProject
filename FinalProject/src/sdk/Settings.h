@@ -54,7 +54,7 @@ public:
 
 private:
   uint8_t volume_ = 70;
-  bool muted_ = false;
+  bool muted_ = true;
   bool darkMode_ = false;
   uint8_t accentIndex_ = 0; // 0 = Red (matches classic menu cursor)
 };

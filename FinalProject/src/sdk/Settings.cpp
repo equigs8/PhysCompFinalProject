@@ -31,7 +31,7 @@ void SystemSettings::load(Audio& audio) {
   Preferences prefs;
   if (prefs.begin(PREFS_NAMESPACE, true)) {
     volume_      = prefs.getUChar("vol", 70);
-    muted_       = prefs.getBool("mute", false);
+    muted_       = prefs.getBool("mute", true);
     darkMode_    = prefs.getBool("dark", false);
     accentIndex_ = prefs.getUChar("accent", 0);
     prefs.end();
