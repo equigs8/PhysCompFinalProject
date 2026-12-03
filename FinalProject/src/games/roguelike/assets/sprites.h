@@ -1,273 +1,288 @@
 #pragma once
 
 #include <Arduino.h>
-#include "../../../sdk/Sprite.h"
 
+// Compact 1-bit PROGMEM masks (16x16, 32 bytes each, MSB = x=0)
+// Converted directly from Kenney 1-Bit Pack v1.2 (CC0 1.0)
+// Source: Assets/Tilesheet/colored-transparent_packed.png (49x22 grid, 16x16 tiles)
 namespace rogue_spr {
 
-constexpr uint16_t _ = 0xF81F; // Transparent key (magenta)
-constexpr uint16_t K = 0x0841; // Crisp dark outline
-constexpr uint16_t W = 0xFFFF; // Pure white highlight
-constexpr uint16_t S = 0xCE79; // Bright steel
-constexpr uint16_t P = 0x7BEF; // Mid steel/bone shadow
-constexpr uint16_t D = 0x39E7; // Dark iron/slate
-constexpr uint16_t B = 0x2D7F; // Hero tunic blue
-constexpr uint16_t C = 0x1A52; // Dark blue shade
-constexpr uint16_t F = 0xFDE8; // Warm skin / bone light
-constexpr uint16_t G = 0xFEA0; // Gold
-constexpr uint16_t Y = 0xFFE0; // Bright yellow
-constexpr uint16_t O = 0xE3A0; // Amber / bronze
-constexpr uint16_t N = 0x8240; // Wood brown
-constexpr uint16_t R = 0xF144; // Bright crimson
-constexpr uint16_t M = 0x9042; // Dark red
-constexpr uint16_t E = 0x2EA6; // Slime/Goblin bright green
-constexpr uint16_t H = 0x1C64; // Dark green
-constexpr uint16_t V = 0x91DF; // Purple / bat / boss cape
-constexpr uint16_t U = 0x50D0; // Deep purple
-constexpr uint16_t Q = 0x3F3F; // Cyan arcane glow
+constexpr uint16_t COL_CREAM    = 0xCE37; // Kenney 1-bit cream (#CFC6B8)
+constexpr uint16_t COL_TAN      = 0xBBCB; // Kenney 1-bit wood/tan (#BF7958)
+constexpr uint16_t COL_RED      = 0xE245; // Kenney 1-bit crimson (#E6482E)
+constexpr uint16_t COL_CYAN     = 0x3D7A; // Kenney 1-bit cyan (#3CACD7)
+constexpr uint16_t COL_PLUM     = 0x7A29; // Kenney 1-bit dark plum (#7A444A)
+constexpr uint16_t COL_GREEN    = 0x3ECE; // Kenney 1-bit emerald (#38D973)
+constexpr uint16_t COL_GOLD     = 0xF5A3; // Kenney 1-bit gold (#F4B41B)
+constexpr uint16_t COL_WALL     = 0x9C50; // Warm lit dungeon wall stone (#9A8882)
+constexpr uint16_t COL_WALL_FOG = 0x4146; // Fog-of-war explored plum wall (#402937)
+constexpr uint16_t COL_OBJ_FOG  = 0x8305; // Fog-of-war explored stairs/chest (#82602E)
+constexpr uint16_t COL_COBBLE   = 0x59C8; // Subtle warm plum floor cobble (#5E3843)
 
-// 1. HERO KNIGHT (16x16, facing right; flipX for left)
-static const uint16_t HERO_BITS[256] PROGMEM = {
-  _,_,_,_,_,K,K,K,K,_,_,_,_,_,_,_,
-  _,_,_,_,K,R,R,R,K,_,_,_,_,_,W,_,
-  _,_,_,K,S,S,W,S,S,K,_,_,_,W,S,_,
-  _,_,_,K,S,K,K,K,S,K,_,_,_,S,P,_,
-  _,_,_,K,S,K,W,K,S,K,_,_,K,S,_,_,
-  _,_,_,_,K,S,S,S,K,_,_,_,K,G,_,_,
-  _,_,_,K,B,B,G,B,B,K,_,K,G,K,_,_,
-  _,_,K,B,B,B,G,B,B,B,K,G,N,_,_,_,
-  _,_,K,C,B,B,G,B,B,C,K,K,_,_,_,_,
-  _,_,K,K,C,B,B,B,C,K,_,_,_,_,_,_,
-  _,_,_,_,K,G,Y,G,K,_,_,_,_,_,_,_,
-  _,_,_,_,K,C,C,C,K,_,_,_,_,_,_,_,
-  _,_,_,_,K,C,K,C,K,_,_,_,_,_,_,_,
-  _,_,_,_,K,D,K,D,K,_,_,_,_,_,_,_,
-  _,_,_,K,D,D,K,D,D,K,_,_,_,_,_,_,
-  _,_,_,K,K,K,_,K,K,K,_,_,_,_,_,_,
+// ==============================================================================
+// ENTITIES, ITEMS & DUNGEON TILES (16 masks x 32 B = 512 B total)
+// ==============================================================================
+
+// 1. Hero Knight (28,0 — facing right; flipX for left)
+static const uint16_t HERO_MASK[16] PROGMEM = {
+  0x0000, 0x03C0, 0x07E4, 0x07E4, 0x0424, 0x0664, 0x0664, 0x0004,
+  0x7EF4, 0x42E0, 0x5A0E, 0x5AE0, 0x5A34, 0x4220, 0x3C20, 0x0000
 };
 
-// 2. SLIME (16x16)
-static const uint16_t SLIME_BITS[256] PROGMEM = {
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
-  _,_,_,_,_,K,K,K,K,K,K,_,_,_,_,_,
-  _,_,_,_,K,E,E,E,E,E,E,K,_,_,_,_,
-  _,_,_,K,E,W,W,E,E,E,E,E,K,_,_,_,
-  _,_,K,E,W,E,E,E,E,E,E,E,E,K,_,_,
-  _,_,K,E,E,K,K,E,E,K,K,E,E,K,_,_,
-  _,K,E,E,E,K,W,E,E,K,W,E,E,E,K,_,
-  _,K,E,E,E,E,E,E,E,E,E,E,E,H,K,_,
-  _,K,E,E,E,E,H,H,H,H,E,E,H,H,K,_,
-  _,K,H,E,E,E,E,E,E,E,E,H,H,H,K,_,
-  _,K,H,H,H,H,H,H,H,H,H,H,H,H,K,_,
-  _,_,K,K,K,K,K,K,K,K,K,K,K,K,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
+// 2. Slime (27,8)
+static const uint16_t SLIME_MASK[16] PROGMEM = {
+  0x0000, 0x0000, 0x0000, 0x03C0, 0x07E0, 0x07E0, 0x0FF0, 0x0FF0,
+  0x0DB0, 0x0FF0, 0x3E7C, 0x3FFC, 0x1FF8, 0x03C0, 0x0000, 0x0000
 };
 
-// 3. CAVE BAT (16x16)
-static const uint16_t BAT_BITS[256] PROGMEM = {
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
-  _,K,_,_,_,_,K,_,_,K,_,_,_,_,K,_,
-  K,V,K,_,_,K,V,K,K,V,K,_,_,K,V,K,
-  K,V,V,K,_,K,V,V,V,V,K,_,K,V,V,K,
-  K,U,V,V,K,V,R,V,V,R,V,K,V,V,U,K,
-  _,K,U,V,V,V,V,V,V,V,V,V,V,U,K,_,
-  _,K,U,U,V,V,W,V,V,W,V,V,U,U,K,_,
-  _,_,K,U,K,U,V,V,V,V,U,K,U,K,_,_,
-  _,_,_,K,_,K,U,U,U,U,K,_,K,_,_,_,
-  _,_,_,_,_,_,K,U,U,K,_,_,_,_,_,_,
-  _,_,_,_,_,_,K,_,K,K,_,_,_,_,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
+// 3. Cave Bat (26,8)
+static const uint16_t BAT_MASK[16] PROGMEM = {
+  0x0000, 0x0000, 0x0000, 0x0000, 0x0240, 0x13C8, 0x3FFC, 0x7DBE,
+  0x7FFE, 0x7BDE, 0x4BD2, 0x0240, 0x0000, 0x0000, 0x0000, 0x0000
 };
 
-// 4. SKELETON (16x16)
-static const uint16_t SKELETON_BITS[256] PROGMEM = {
-  _,_,_,_,_,K,K,K,K,K,_,_,_,_,_,_,
-  _,_,_,_,K,W,W,W,W,W,K,_,_,_,_,_,
-  _,_,_,_,K,W,F,F,F,W,K,_,_,_,_,_,
-  _,_,_,_,K,K,R,F,R,K,K,_,_,_,_,_,
-  _,_,_,_,K,F,F,K,F,F,K,_,_,_,_,_,
-  _,_,_,_,_,K,W,K,W,K,_,_,_,_,_,_,
-  _,_,_,_,K,K,F,F,F,K,K,_,_,_,S,_,
-  _,_,_,K,P,K,W,W,W,K,P,K,_,S,W,_,
-  _,_,_,K,P,K,K,F,K,K,P,K,S,P,_,_,
-  _,_,_,_,K,_,K,W,K,_,K,N,K,_,_,_,
-  _,_,_,_,_,_,K,P,K,_,_,_,_,_,_,_,
-  _,_,_,_,_,K,F,K,F,K,_,_,_,_,_,_,
-  _,_,_,_,_,K,P,_,P,K,_,_,_,_,_,_,
-  _,_,_,_,_,K,F,_,F,K,_,_,_,_,_,_,
-  _,_,_,_,K,P,P,_,P,P,K,_,_,_,_,_,
-  _,_,_,_,K,K,K,_,K,K,K,_,_,_,_,_,
+// 4. Skeleton (29,6)
+static const uint16_t SKELETON_MASK[16] PROGMEM = {
+  0x0000, 0x03C0, 0x07E0, 0x07E0, 0x05A0, 0x07E0, 0x0180, 0x1C38,
+  0x3FFC, 0x2184, 0x27E4, 0x318C, 0x33CC, 0x0420, 0x0420, 0x0000
 };
 
-// 5. GOBLIN RAIDER (16x16)
-static const uint16_t GOBLIN_BITS[256] PROGMEM = {
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
-  _,_,_,_,_,K,K,K,K,K,_,_,_,_,_,_,
-  _,K,K,_,K,E,E,E,E,E,K,_,K,K,_,_,
-  _,K,E,K,E,E,E,E,E,E,E,K,E,K,_,_,
-  _,_,K,E,E,Y,K,E,K,Y,E,E,K,_,_,_,
-  _,_,_,K,E,E,E,H,E,E,E,K,_,_,_,_,
-  _,_,_,_,K,H,W,K,W,H,K,_,_,_,W,_,
-  _,_,_,K,N,N,O,O,O,N,N,K,_,S,S,_,
-  _,_,K,E,N,N,N,O,N,N,N,E,K,P,_,_,
-  _,_,K,E,K,N,N,N,N,N,K,E,K,_,_,_,
-  _,_,_,K,_,K,O,G,O,K,_,K,_,_,_,_,
-  _,_,_,_,_,K,N,K,N,K,_,_,_,_,_,_,
-  _,_,_,_,_,K,H,K,H,K,_,_,_,_,_,_,
-  _,_,_,_,K,N,N,_,N,N,K,_,_,_,_,_,
-  _,_,_,_,K,K,K,_,K,K,K,_,_,_,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
+// 5. Goblin Raider (29,2)
+static const uint16_t GOBLIN_MASK[16] PROGMEM = {
+  0x0000, 0x03C0, 0x07E0, 0x1FF8, 0x3DBC, 0x27E4, 0x03C0, 0x0810,
+  0x1FF8, 0x37EC, 0x35AC, 0x37EC, 0x2664, 0x342C, 0x0660, 0x0000
 };
 
-// 6. CRYPT LORD BOSS (16x16, Crowned Lich/Demon)
-static const uint16_t BOSS_BITS[256] PROGMEM = {
-  _,_,_,K,_,_,K,K,K,_,_,K,_,_,_,_,
-  _,_,_,K,G,K,G,Y,G,K,G,K,_,_,_,_,
-  _,_,_,K,G,G,G,R,G,G,G,K,_,_,_,_,
-  _,_,_,K,U,V,V,V,V,V,U,K,_,_,_,_,
-  _,_,K,U,K,Y,R,V,R,Y,K,U,K,_,_,_,
-  _,_,K,U,V,V,V,K,V,V,V,U,K,_,_,_,
-  _,_,_,K,U,W,K,W,K,W,U,K,_,_,R,_,
-  _,K,K,R,K,U,V,V,V,U,K,R,K,R,Y,_,
-  K,R,M,R,R,K,G,Y,G,K,R,R,M,R,K,_,
-  K,M,M,R,V,V,V,G,V,V,V,R,M,K,_,_,
-  K,M,K,U,V,V,V,G,V,V,V,U,K,_,_,_,
-  _,K,_,K,U,U,V,V,V,U,U,K,_,_,_,_,
-  _,_,_,K,U,U,K,U,K,U,U,K,_,_,_,_,
-  _,_,K,M,M,K,_,_,_,K,M,M,K,_,_,_,
-  _,_,K,K,K,_,_,_,_,_,K,K,K,_,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
+// 6. Crypt Lord Boss (28,3 — crowned dark lord)
+static const uint16_t BOSS_MASK[16] PROGMEM = {
+  0x0000, 0x05A0, 0x07E0, 0x0000, 0x07E0, 0x05A0, 0x0240, 0x1818,
+  0x3C3C, 0x366C, 0x37EC, 0x0000, 0x17E8, 0x07E0, 0x05A0, 0x0000
 };
 
-// 7. HEALTH POTION (16x16)
-static const uint16_t POTION_BITS[256] PROGMEM = {
-  _,_,_,_,_,_,K,K,K,K,_,_,_,_,_,_,
-  _,_,_,_,_,_,K,O,O,K,_,_,_,_,_,_,
-  _,_,_,_,_,_,K,S,S,K,_,_,_,_,_,_,
-  _,_,_,_,_,K,S,W,S,S,K,_,_,_,_,_,
-  _,_,_,_,_,_,K,R,R,K,_,_,_,_,_,_,
-  _,_,_,_,_,K,R,R,R,R,K,_,_,_,_,_,
-  _,_,_,_,K,R,W,R,R,R,R,K,_,_,_,_,
-  _,_,_,K,R,W,W,R,R,R,M,R,K,_,_,_,
-  _,_,_,K,R,W,R,R,R,R,M,M,K,_,_,_,
-  _,_,_,K,R,R,R,R,R,M,M,M,K,_,_,_,
-  _,_,_,K,R,R,R,R,M,M,M,M,K,_,_,_,
-  _,_,_,_,K,M,M,M,M,M,M,K,_,_,_,_,
-  _,_,_,_,_,K,K,K,K,K,K,_,_,_,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
+// 7. Health Potion (32,13)
+static const uint16_t POTION_MASK[16] PROGMEM = {
+  0x0000, 0x0000, 0x07E0, 0x0420, 0x0660, 0x0240, 0x0240, 0x0660,
+  0x0810, 0x13C8, 0x17E8, 0x17E8, 0x17E8, 0x0810, 0x07E0, 0x0000
 };
 
-// 8. NOVA SCROLL (16x16)
-static const uint16_t SCROLL_BITS[256] PROGMEM = {
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
-  _,_,_,_,K,K,K,K,K,K,K,K,_,_,_,_,
-  _,_,_,K,O,G,G,G,G,G,G,O,K,_,_,_,
-  _,_,_,K,K,F,F,F,F,F,F,K,K,_,_,_,
-  _,_,_,_,K,F,F,Q,Q,F,F,K,_,_,_,_,
-  _,_,_,_,K,F,Q,W,W,Q,F,K,_,_,_,_,
-  _,_,_,_,K,F,Q,Q,Q,Q,F,K,_,_,_,_,
-  _,_,_,_,K,F,F,Q,Q,F,F,K,_,_,_,_,
-  _,_,_,_,K,F,Q,F,F,Q,F,K,_,_,_,_,
-  _,_,_,_,K,F,F,F,F,F,F,K,_,_,_,_,
-  _,_,_,K,K,F,F,F,F,F,F,K,K,_,_,_,
-  _,_,_,K,O,G,G,G,G,G,G,O,K,_,_,_,
-  _,_,_,_,K,K,K,K,K,K,K,K,_,_,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
+// 8. Nova Scroll (33,15)
+static const uint16_t SCROLL_MASK[16] PROGMEM = {
+  0x0000, 0x5FFC, 0x4FFE, 0x2FFE, 0x2906, 0x0FFE, 0x1814, 0x1FFC,
+  0x140C, 0x3FF8, 0x3FF8, 0x2000, 0x17FE, 0x17FE, 0x2FFC, 0x0000
 };
 
-// 9. TREASURE CHEST CLOSED (16x16)
-static const uint16_t CHEST_BITS[256] PROGMEM = {
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
-  _,_,K,K,K,K,K,K,K,K,K,K,K,K,_,_,
-  _,K,G,O,O,O,O,O,O,O,O,O,O,G,K,_,
-  _,K,O,N,N,N,N,N,N,N,N,N,N,O,K,_,
-  _,K,O,N,N,N,N,N,N,N,N,N,N,O,K,_,
-  _,K,G,G,G,G,G,Y,Y,G,G,G,G,G,K,_,
-  _,K,K,K,K,K,K,Y,Y,K,K,K,K,K,K,_,
-  _,K,O,N,N,N,K,G,G,K,N,N,N,O,K,_,
-  _,K,O,N,N,N,N,K,K,N,N,N,N,O,K,_,
-  _,K,O,N,N,N,N,N,N,N,N,N,N,O,K,_,
-  _,K,G,O,O,O,O,O,O,O,O,O,O,G,K,_,
-  _,_,K,K,K,K,K,K,K,K,K,K,K,K,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
+// 9. Treasure Chest Closed (8,6)
+static const uint16_t CHEST_MASK[16] PROGMEM = {
+  0x0000, 0x0000, 0x3FFC, 0x6FF6, 0x5FFA, 0x5FFA, 0x5FFA, 0x4002,
+  0x7C3E, 0x4182, 0x5DBA, 0x5C3A, 0x5FFA, 0x6006, 0x3FFC, 0x0000
 };
 
-// 10. GOLD PILE (16x16)
-static const uint16_t GOLD_BITS[256] PROGMEM = {
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
-  _,_,_,_,_,_,K,K,K,K,_,_,_,_,_,_,
-  _,_,_,_,_,K,Y,Y,G,G,K,_,_,_,_,_,
-  _,_,_,_,K,Y,W,Y,G,G,O,K,_,_,_,_,
-  _,_,_,K,K,G,Y,G,O,O,K,K,K,_,_,_,
-  _,_,K,Y,Y,G,K,K,K,Y,Y,G,G,K,_,_,
-  _,K,Y,W,G,G,Y,Y,G,Y,W,G,O,O,K,_,
-  _,K,G,G,O,O,G,G,O,G,G,O,O,O,K,_,
-  _,_,K,K,K,K,K,K,K,K,K,K,K,K,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
+// 10. Treasure Chest Open (9,6)
+static const uint16_t CHEST_OPEN_MASK[16] PROGMEM = {
+  0x0000, 0x3FFC, 0x6FF6, 0x5FFA, 0x4002, 0x7FFE, 0x4002, 0x4002,
+  0x7C3E, 0x4182, 0x5DBA, 0x5C3A, 0x5FFA, 0x6006, 0x3FFC, 0x0000
 };
 
-// 11. WEAPON UPGRADE (16x16)
-static const uint16_t SWORD_BITS[256] PROGMEM = {
-  _,_,_,_,_,_,_,_,_,_,_,_,_,K,K,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,K,W,K,_,
-  _,_,_,_,_,_,_,_,_,_,_,K,W,S,K,_,
-  _,_,_,_,_,_,_,_,_,_,K,W,S,P,K,_,
-  _,_,_,_,_,_,_,_,_,K,W,S,P,K,_,_,
-  _,_,_,_,_,_,_,_,K,W,S,P,K,_,_,_,
-  _,_,_,_,_,_,_,K,W,S,P,K,_,_,_,_,
-  _,_,_,_,_,K,K,W,S,P,K,_,_,_,_,_,
-  _,_,_,_,K,G,Y,S,P,K,_,_,_,_,_,_,
-  _,_,_,_,K,G,G,G,K,_,_,_,_,_,_,_,
-  _,_,_,K,N,K,G,Y,K,_,_,_,_,_,_,_,
-  _,_,K,N,N,K,K,K,_,_,_,_,_,_,_,_,
-  _,K,G,N,K,_,_,_,_,_,_,_,_,_,_,_,
-  _,K,Y,G,K,_,_,_,_,_,_,_,_,_,_,_,
-  _,_,K,K,_,_,_,_,_,_,_,_,_,_,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
+// 11. Gold Pile (41,4)
+static const uint16_t GOLD_MASK[16] PROGMEM = {
+  0x0000, 0x0000, 0x0000, 0x0380, 0x0440, 0x07C0, 0x0440, 0x07F8,
+  0x0444, 0x1FFC, 0x23C4, 0x3FFC, 0x1C38, 0x0000, 0x0000, 0x0000
 };
 
-// 12. ARMOR / SHIELD UPGRADE (16x16)
-static const uint16_t SHIELD_BITS[256] PROGMEM = {
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
-  _,_,_,K,K,K,K,K,K,K,K,K,K,_,_,_,
-  _,_,K,G,G,G,G,G,G,G,G,G,G,K,_,_,
-  _,_,K,G,B,B,B,B,C,C,C,C,G,K,_,_,
-  _,_,K,G,B,W,B,B,C,C,C,C,G,K,_,_,
-  _,_,K,G,B,B,G,G,G,G,C,C,G,K,_,_,
-  _,_,K,G,B,B,G,Y,Y,G,C,C,G,K,_,_,
-  _,_,K,G,B,B,G,G,G,G,C,C,G,K,_,_,
-  _,_,_,K,G,B,B,B,C,C,C,G,K,_,_,_,
-  _,_,_,K,G,B,B,B,C,C,C,G,K,_,_,_,
-  _,_,_,_,K,G,B,B,C,C,G,K,_,_,_,_,
-  _,_,_,_,_,K,G,B,C,G,K,_,_,_,_,_,
-  _,_,_,_,_,_,K,G,G,K,_,_,_,_,_,_,
-  _,_,_,_,_,_,_,K,K,_,_,_,_,_,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
-  _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
+// 12. Sword / Weapon Upgrade (35,8)
+static const uint16_t SWORD_MASK[16] PROGMEM = {
+  0x0000, 0x000E, 0x001E, 0x0036, 0x006C, 0x00D8, 0x01B0, 0x0360,
+  0x36C0, 0x2D80, 0x3300, 0x1A00, 0x3D00, 0x5700, 0x6000, 0x0000
 };
 
-inline sdk::Sprite makeSprite(const uint16_t* data) {
-  return sdk::Sprite{data, 16, 16, 0xF81F, true};
-}
+// 13. Shield / Armor Upgrade (37,4)
+static const uint16_t SHIELD_MASK[16] PROGMEM = {
+  0x0000, 0x07E0, 0x1C38, 0x33CC, 0x2FF4, 0x2DB4, 0x2994, 0x2FF4,
+  0x2994, 0x2DB4, 0x35AC, 0x17E8, 0x1998, 0x0E70, 0x03C0, 0x0000
+};
+
+// 14. Descending Stairs (3,6)
+static const uint16_t STAIRS_MASK[16] PROGMEM = {
+  0x0000, 0x0000, 0x3FFC, 0x2004, 0x2C04, 0x2C04, 0x2D84, 0x2D84,
+  0x2DB4, 0x2DB4, 0x2DB4, 0x2DB4, 0x2004, 0x3FFC, 0x0000, 0x0000
+};
+
+// 15. Dungeon Brick Wall (10,17)
+static const uint16_t WALL_MASK[16] PROGMEM = {
+  0x0000, 0x7DBE, 0x7DBE, 0x0000, 0x6FF6, 0x6FF6, 0x0000, 0x7DBE,
+  0x7DBE, 0x0000, 0x6FF6, 0x6FF6, 0x0000, 0x7DBE, 0x7DBE, 0x0000
+};
+
+// 16. Dungeon Floor Cobbles (1,0)
+static const uint16_t FLOOR_SPECK_MASK[16] PROGMEM = {
+  0x0000, 0x0100, 0x0540, 0x2002, 0x3000, 0x118C, 0x01DC, 0x00D8,
+  0x4050, 0x0000, 0x0200, 0x2600, 0x3408, 0x100C, 0x0084, 0x0000
+};
+
+// ==============================================================================
+// UI FRAMES & HUD ICONS (27 masks x 32 B = 864 B total)
+// ==============================================================================
+
+// Ornate dungeon frame top-left (16,13)
+static const uint16_t UI_DNG_TL[16] PROGMEM = {
+  0x0000, 0x6666, 0x7FFE, 0x1FFE, 0x7000, 0x77FE, 0x16AA, 0x7554,
+  0x7600, 0x1500, 0x7600, 0x7500, 0x1600, 0x7500, 0x7600, 0x0000
+};
+
+// Ornate dungeon frame top edge (17,13)
+static const uint16_t UI_DNG_T[16] PROGMEM = {
+  0x0000, 0x6666, 0x7FFE, 0x7FFE, 0x0000, 0x7FFE, 0x2AAA, 0x5554,
+  0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000
+};
+
+// Ornate dungeon frame top-right (18,13)
+static const uint16_t UI_DNG_TR[16] PROGMEM = {
+  0x0000, 0x6666, 0x7FFE, 0x7FF8, 0x000E, 0x7FEE, 0x5568, 0x2AAE,
+  0x006E, 0x00A8, 0x006E, 0x00AE, 0x0068, 0x00AE, 0x006E, 0x0000
+};
+
+// Ornate dungeon frame left edge (16,14)
+static const uint16_t UI_DNG_L[16] PROGMEM = {
+  0x0000, 0x7500, 0x7600, 0x1500, 0x7600, 0x7500, 0x1600, 0x7500,
+  0x7600, 0x1500, 0x7600, 0x7500, 0x1600, 0x7500, 0x7600, 0x0000
+};
+
+// Ornate dungeon frame right edge (18,14)
+static const uint16_t UI_DNG_R[16] PROGMEM = {
+  0x0000, 0x00AE, 0x006E, 0x00A8, 0x006E, 0x00AE, 0x0068, 0x00AE,
+  0x006E, 0x00A8, 0x006E, 0x00AE, 0x0068, 0x00AE, 0x006E, 0x0000
+};
+
+// Ornate dungeon frame bottom-left (16,15)
+static const uint16_t UI_DNG_BL[16] PROGMEM = {
+  0x0000, 0x7500, 0x7600, 0x1500, 0x7600, 0x7500, 0x1600, 0x7500,
+  0x76AA, 0x1000, 0x7666, 0x7FFE, 0x0000, 0x7FFE, 0x7FFE, 0x0000
+};
+
+// Ornate dungeon frame bottom edge (17,15)
+static const uint16_t UI_DNG_B[16] PROGMEM = {
+  0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
+  0x5555, 0x0000, 0x6666, 0x7FFE, 0x0000, 0x7FFE, 0x7FFE, 0x0000
+};
+
+// Ornate dungeon frame bottom-right (18,15)
+static const uint16_t UI_DNG_BR[16] PROGMEM = {
+  0x0000, 0x00AE, 0x006E, 0x00A8, 0x006E, 0x00AE, 0x0068, 0x00AE,
+  0x556E, 0x0008, 0x666E, 0x7FFE, 0x0000, 0x7FFE, 0x7FFE, 0x0000
+};
+
+// Rounded RPG frame top-left (16,19)
+static const uint16_t UI_FRM_TL[16] PROGMEM = {
+  0x0000, 0x03FE, 0x0C00, 0x1000, 0x21FE, 0x27FE, 0x4FFE, 0x4E00,
+  0x4800, 0x4800, 0x4800, 0x4800, 0x4800, 0x4800, 0x4800, 0x0000
+};
+
+// Rounded RPG frame top edge (17,19)
+static const uint16_t UI_FRM_T[16] PROGMEM = {
+  0x0000, 0x7FFE, 0x0000, 0x0000, 0x7FFE, 0x7FFE, 0x7FFE, 0x0000,
+  0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000
+};
+
+// Rounded RPG frame top-right (18,19)
+static const uint16_t UI_FRM_TR[16] PROGMEM = {
+  0x0000, 0x7FC0, 0x0030, 0x0008, 0x7F84, 0x7FE4, 0x7FF2, 0x0072,
+  0x0012, 0x0012, 0x0012, 0x0012, 0x0012, 0x0012, 0x0012, 0x0000
+};
+
+// Rounded RPG frame left edge (16,20)
+static const uint16_t UI_FRM_L[16] PROGMEM = {
+  0x0000, 0x4800, 0x4800, 0x4800, 0x4800, 0x4800, 0x4800, 0x4800,
+  0x4800, 0x4800, 0x4800, 0x4800, 0x4800, 0x4800, 0x4800, 0x0000
+};
+
+// Rounded RPG frame right edge (18,20)
+static const uint16_t UI_FRM_R[16] PROGMEM = {
+  0x0000, 0x0012, 0x0012, 0x0012, 0x0012, 0x0012, 0x0012, 0x0012,
+  0x0012, 0x0012, 0x0012, 0x0012, 0x0012, 0x0012, 0x0012, 0x0000
+};
+
+// Rounded RPG frame bottom-left (16,21)
+static const uint16_t UI_FRM_BL[16] PROGMEM = {
+  0x0000, 0x4800, 0x4800, 0x4800, 0x4800, 0x4800, 0x4800, 0x4800,
+  0x6600, 0x61FE, 0x3000, 0x3C00, 0x1FFE, 0x0FFE, 0x03FE, 0x0000
+};
+
+// Rounded RPG frame bottom edge (17,21)
+static const uint16_t UI_FRM_B[16] PROGMEM = {
+  0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
+  0x0000, 0x7FFE, 0x0000, 0x0000, 0x7FFE, 0x7FFE, 0x7FFE, 0x0000
+};
+
+// Rounded RPG frame bottom-right (18,21)
+static const uint16_t UI_FRM_BR[16] PROGMEM = {
+  0x0000, 0x0012, 0x0012, 0x0012, 0x0012, 0x0012, 0x0012, 0x0012,
+  0x0066, 0x7F86, 0x000C, 0x003C, 0x7FF8, 0x7FF0, 0x7FC0, 0x0000
+};
+
+// Full HP heart (42,10)
+static const uint16_t UI_HEART_FULL[16] PROGMEM = {
+  0x0000, 0x0000, 0x0C30, 0x1E78, 0x33CC, 0x6DB6, 0x6E76, 0x6FF6,
+  0x37EC, 0x1BD8, 0x0DB0, 0x0660, 0x03C0, 0x0180, 0x0000, 0x0000
+};
+
+// Half HP heart (41,10)
+static const uint16_t UI_HEART_HALF[16] PROGMEM = {
+  0x0000, 0x0000, 0x0C30, 0x1E78, 0x33CC, 0x6D86, 0x6E06, 0x6F06,
+  0x370C, 0x1B18, 0x0D30, 0x0660, 0x03C0, 0x0180, 0x0000, 0x0000
+};
+
+// Empty HP heart (40,10)
+static const uint16_t UI_HEART_EMPTY[16] PROGMEM = {
+  0x0000, 0x0000, 0x0C30, 0x1E78, 0x33CC, 0x6186, 0x6006, 0x6006,
+  0x300C, 0x1818, 0x0C30, 0x0660, 0x03C0, 0x0180, 0x0000, 0x0000
+};
+
+// Compact solid heart (39,10)
+static const uint16_t UI_HEART_SOLID[16] PROGMEM = {
+  0x0000, 0x0000, 0x0000, 0x0000, 0x0C30, 0x1E78, 0x1FF8, 0x1FF8,
+  0x0FF0, 0x07E0, 0x03C0, 0x0180, 0x0000, 0x0000, 0x0000, 0x0000
+};
+
+// Compact gold coin (22,4)
+static const uint16_t UI_COIN[16] PROGMEM = {
+  0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x03C0, 0x0460, 0x0560,
+  0x0560, 0x0460, 0x03C0, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000
+};
+
+// High score trophy (40,16)
+static const uint16_t UI_TROPHY[16] PROGMEM = {
+  0x0000, 0x0000, 0x0FF0, 0x0FF0, 0x7FFE, 0x4FF2, 0x4FF2, 0x4FF2,
+  0x4FF2, 0x3FFC, 0x07E0, 0x0180, 0x07E0, 0x0FF0, 0x0000, 0x0000
+};
+
+// New record crown (43,2)
+static const uint16_t UI_CROWN[16] PROGMEM = {
+  0x0000, 0x0000, 0x0180, 0x03C0, 0x2184, 0x318C, 0x23C4, 0x324C,
+  0x3E7C, 0x3FFC, 0x1FF8, 0x27E4, 0x1818, 0x07E0, 0x0000, 0x0000
+};
+
+// Game over skull (38,11)
+static const uint16_t UI_SKULL[16] PROGMEM = {
+  0x0000, 0x0000, 0x03C0, 0x0FF0, 0x1FF8, 0x1998, 0x1188, 0x1188,
+  0x0FF0, 0x03C0, 0x0A50, 0x0990, 0x0FF0, 0x07E0, 0x0000, 0x0000
+};
+
+// Floor map icon (32,15)
+static const uint16_t UI_MAP[16] PROGMEM = {
+  0x0000, 0x0000, 0x3BDC, 0x3FFC, 0x3D5C, 0x1FF8, 0x38EC, 0x3AFC,
+  0x3FEC, 0x35FC, 0x1B58, 0x35FC, 0x3FFC, 0x3BDC, 0x0000, 0x0000
+};
+
+// Wait turn hourglass (41,12)
+static const uint16_t UI_HOURGLASS[16] PROGMEM = {
+  0x0000, 0x0000, 0x1FF8, 0x1008, 0x1008, 0x1818, 0x0C30, 0x0660,
+  0x0660, 0x0DB0, 0x1BD8, 0x17E8, 0x1008, 0x1FF8, 0x0000, 0x0000
+};
+
+// D-pad controls icon (43,13)
+static const uint16_t UI_DPAD[16] PROGMEM = {
+  0x0000, 0x03C0, 0x0660, 0x0420, 0x0420, 0x3E7C, 0x67E6, 0x43C2,
+  0x43C2, 0x67E6, 0x3E7C, 0x0420, 0x0420, 0x0660, 0x03C0, 0x0000
+};
 
 } // namespace rogue_spr

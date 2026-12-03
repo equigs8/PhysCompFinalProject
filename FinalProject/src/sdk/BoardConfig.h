@@ -23,7 +23,7 @@
 #if defined(TARGET_WOKWI)
   #define TFT_RST       -1   // Wokwi diagram ties RST to GPIO 14 or ESP reset
   #define TFT_ROTATION  1    // Landscape orientation for Wokwi ILI9341
-  #define TFT_SPI_FREQ  16000000
+  #define TFT_SPI_FREQ  40000000
 
   // Input Button Pins (Active-LOW, matching FinalProject/diagram.json)
   #define PIN_UP      45

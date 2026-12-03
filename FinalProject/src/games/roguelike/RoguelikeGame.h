@@ -14,8 +14,12 @@ public:
   const char* title() const override { return "Crypt Crawl"; }
   sdk::Sprite icon() const override;
   bool usesFramebuffer() const override { return true; }
-  uint16_t renderIntervalMs() const override { return 33; }
-  bool shouldRender() const override { return dirty_; }
+  bool handlesPresent() const override { return true; }
+  uint16_t renderIntervalMs() const override { return 16; }
+  bool shouldRender() const override {
+    return dirtyFull_ || dirtyTitleBlink_ || dirtyHud_ || dirtyBottom_ ||
+           dirtyDungeonFull_ || dirtyOverlay_ || hasDungeonDirty_ || dirtyHitBorder_;
+  }
 
   void onEnter(sdk::Console& console) override;
   void onUpdate(sdk::Console& console, float dt) override;
@@ -108,11 +112,35 @@ private:
   // Run & UI state
   Phase phase_ = PHASE_TITLE;
   bool showMinimap_ = false;
-  bool dirty_ = true;
   bool lastTitleBlink_ = false;
   float animTime_ = 0.0f;
   float hitFlashTimer_ = 0.0f;
   float novaRingTimer_ = 0.0f;
+
+  // Fine-grained dirty tracking for minimal SPI presentRect() flushes
+  bool dirtyFull_ = true;
+  bool dirtyTitleBlink_ = false;
+  bool dirtyHud_ = false;
+  bool dirtyBottom_ = false;
+  bool dirtyDungeonFull_ = false;
+  bool dirtyOverlay_ = false;
+  bool dirtyHitBorder_ = false;
+  bool hasDungeonDirty_ = false;
+  int dirtyX0_ = 0, dirtyY0_ = 0, dirtyX1_ = 0, dirtyY1_ = 0;
+
+  // Previous-frame snapshots to avoid redundant HUD/bar/tile redraws
+  int prevCamX_ = -1, prevCamY_ = -1;
+  uint8_t prevVis_[MAP_H][MAP_W] = {};
+  bool prevHitFlash_ = false;
+  int prevNovaR_ = 0;
+  int prevNovaCx_ = 0, prevNovaCy_ = 0;
+  int lastHudHp_ = -1, lastHudMaxHp_ = -1, lastHudAtk_ = -1, lastHudDef_ = -1;
+  int lastHudLvl_ = -1, lastHudXp_ = -1, lastHudXpNext_ = -1;
+  int lastHudFloor_ = -1, lastHudGold_ = -1;
+  int lastBarPotions_ = -1, lastBarScrolls_ = -1;
+  bool lastBarOnStairs_ = false;
+  uint16_t lastBarLogCol_ = 0;
+  char lastBarLog_[40] = {};
 
   // Map & FOV
   uint8_t tiles_[MAP_H][MAP_W] = {};
@@ -142,7 +170,7 @@ private:
 
   // Combat log
   char logText_[40] = "Welcome to the Crypt!";
-  uint16_t logColor_ = sdk::Colors::LightGray;
+  uint16_t logColor_ = sdk::Colors::rgb(207, 198, 184);
 
   // Persistence
   void loadRecords();
@@ -173,10 +201,22 @@ private:
   void runEnemyTurns(sdk::Console& console);
   void handlePlayerDeath(sdk::Console& console);
 
+  // Dirty-region helpers
+  int cameraX() const;
+  int cameraY() const;
+  void clearDirtyFlags();
+  void markFullDirty();
+  void markDungeonScreenRect(int x, int y, int w, int h);
+  void markTileDirty(int mx, int my, int padPx = 0);
+  void markFloaterDirty(const FloatingText& fl);
+  void syncHudAndBarDirty();
+
   // Rendering
   void renderTitle(sdk::Console& console);
+  void renderTitleBlink(sdk::Console& console);
   void renderHud(sdk::Console& console);
-  void renderDungeon(sdk::Console& console);
+  void renderDungeonRegion(sdk::Console& console, int vx0, int vy0, int vx1, int vy1);
+  void renderHitBorder(sdk::Console& console);
   void renderBottomBar(sdk::Console& console);
   void renderMinimap(sdk::Console& console);
   void renderGameOver(sdk::Console& console);

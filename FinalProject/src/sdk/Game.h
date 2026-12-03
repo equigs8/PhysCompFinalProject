@@ -35,6 +35,10 @@ public:
   // Return false to skip redundant framebuffer blits when nothing changed visually
   virtual bool shouldRender() const { return true; }
 
+  // Return true if the game calls display.present()/presentRect() itself inside onRender().
+  // Default false preserves automatic full-screen present() for all existing games.
+  virtual bool handlesPresent() const { return false; }
+
   // Called once when the game is launched from the main menu
   virtual void onEnter(Console& console) = 0;
 

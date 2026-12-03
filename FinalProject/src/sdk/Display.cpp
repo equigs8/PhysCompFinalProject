@@ -125,6 +125,91 @@ void Display::drawSprite(const Sprite& sprite, int x, int y, int scale, bool fli
   tft_.endWrite();
 }
 
+void Display::drawMask16(const uint16_t* mask, int x, int y, uint16_t color, int scale, bool flipX) {
+  if (!mask) return;
+  if (scale < 1) scale = 1;
+
+  if (isBuffered()) {
+    uint16_t* buf = canvas_->getBuffer();
+    const int cw = canvas_->width();
+    const int ch = canvas_->height();
+
+    if (scale == 1) {
+      for (int row = 0; row < 16; ++row) {
+        int dstY = y + row;
+        if (dstY < 0 || dstY >= ch) continue;
+        uint16_t bits = pgm_read_word(&mask[row]);
+        if (!bits) continue;
+
+        uint16_t* dstRow = &buf[dstY * cw];
+        if (!flipX) {
+          for (int col = 0; col < 16; ++col) {
+            if (bits & (0x8000u >> col)) {
+              int dstX = x + col;
+              if (dstX >= 0 && dstX < cw) {
+                dstRow[dstX] = color;
+              }
+            }
+          }
+        } else {
+          for (int col = 0; col < 16; ++col) {
+            if (bits & (0x0001u << col)) {
+              int dstX = x + col;
+              if (dstX >= 0 && dstX < cw) {
+                dstRow[dstX] = color;
+              }
+            }
+          }
+        }
+      }
+      return;
+    }
+
+    for (int row = 0; row < 16; ++row) {
+      int dstY0 = y + row * scale;
+      if (dstY0 + scale <= 0 || dstY0 >= ch) continue;
+      uint16_t bits = pgm_read_word(&mask[row]);
+      if (!bits) continue;
+
+      int yStart = max(0, dstY0);
+      int yEnd = min(ch, dstY0 + scale);
+      for (int col = 0; col < 16; ++col) {
+        uint16_t bitMask = flipX ? (0x0001u << col) : (0x8000u >> col);
+        if (!(bits & bitMask)) continue;
+
+        int dstX0 = x + col * scale;
+        if (dstX0 + scale <= 0 || dstX0 >= cw) continue;
+        int xStart = max(0, dstX0);
+        int xEnd = min(cw, dstX0 + scale);
+        for (int py = yStart; py < yEnd; ++py) {
+          uint16_t* dstRow = &buf[py * cw];
+          for (int px = xStart; px < xEnd; ++px) {
+            dstRow[px] = color;
+          }
+        }
+      }
+    }
+    return;
+  }
+
+  // Direct TFT fallback
+  tft_.startWrite();
+  for (int row = 0; row < 16; ++row) {
+    uint16_t bits = pgm_read_word(&mask[row]);
+    if (!bits) continue;
+    for (int col = 0; col < 16; ++col) {
+      uint16_t bitMask = flipX ? (0x0001u << col) : (0x8000u >> col);
+      if (!(bits & bitMask)) continue;
+      if (scale == 1) {
+        tft_.writePixel(x + col, y + row, color);
+      } else {
+        tft_.writeFillRect(x + col * scale, y + row * scale, scale, scale, color);
+      }
+    }
+  }
+  tft_.endWrite();
+}
+
 void Display::drawText(const char* text, int x, int y, uint16_t color, uint8_t size) {
   if (!text) return;
   Adafruit_GFX& g = gfx();
@@ -170,8 +255,25 @@ void Display::presentRect(int x, int y, int w, int h) {
   uint16_t* buf = canvas_->getBuffer();
   tft_.startWrite();
   tft_.setAddrWindow(x0, y0, rw, rh);
-  for (int row = y0; row < y1; ++row) {
-    tft_.writePixels(&buf[row * cw + x0], rw, true, false);
+  if (rw == cw) {
+    // Full-width horizontal strip is contiguous in RAM -> single SPI burst
+    tft_.writePixels(&buf[y0 * cw], static_cast<uint32_t>(rw) * static_cast<uint32_t>(rh), true, false);
+  } else {
+    const uint32_t count = static_cast<uint32_t>(rw) * static_cast<uint32_t>(rh);
+    constexpr uint32_t MAX_BURST_PIXELS = 2048; // 4 KB stack scratch for tiny dirty rects
+    if (count <= MAX_BURST_PIXELS) {
+      uint16_t scratch[MAX_BURST_PIXELS];
+      uint16_t* dst = scratch;
+      for (int row = y0; row < y1; ++row) {
+        memcpy(dst, &buf[row * cw + x0], static_cast<size_t>(rw) * sizeof(uint16_t));
+        dst += rw;
+      }
+      tft_.writePixels(scratch, count, true, false);
+    } else {
+      for (int row = y0; row < y1; ++row) {
+        tft_.writePixels(&buf[row * cw + x0], rw, true, false);
+      }
+    }
   }
   tft_.endWrite();
 }

@@ -41,6 +41,7 @@ public:
   // High-level drawing helpers
   void clear(uint16_t color = Colors::Black);
   void drawSprite(const Sprite& sprite, int x, int y, int scale = 1, bool flipX = false);
+  void drawMask16(const uint16_t* mask, int x, int y, uint16_t color, int scale = 1, bool flipX = false);
   void drawText(const char* text, int x, int y, uint16_t color, uint8_t size = 1);
   void drawCenteredText(const char* text, int y, uint16_t color, uint8_t size = 1);
   void drawPanel(int x, int y, int w, int h, uint16_t bg, uint16_t border);

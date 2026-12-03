@@ -44,7 +44,12 @@ SystemState currentState = STATE_NEW_MENU;
 #define CURSOR_COLOR    0xF800
 #define MAIN_MENU_COLOR BLACK
 
-#define SERIAL_BAUD_RATE 9600
+#define SERIAL_BAUD_RATE 115200
+
+// Set to 1 (or pass -DDEBUG_SERIAL_BUTTONS=1) to log every button press over Serial
+#ifndef DEBUG_SERIAL_BUTTONS
+  #define DEBUG_SERIAL_BUTTONS 0
+#endif
 
 void resetSettings();
 void settingsSelected();
@@ -74,10 +79,13 @@ void handleGeneralInput() {
   if (currentTime - lastMoveTime >= moveDelay) {
     bool moved = false;
     if (digitalRead(PIN_HOME) == LOW) {
+#if DEBUG_SERIAL_BUTTONS
       Serial.println("Home Button Pressed");
+#endif
       moved = true;
       goHome();
     }
+#if DEBUG_SERIAL_BUTTONS
     if (digitalRead(PIN_BUTTONB) == LOW) {
       Serial.println("Button B Pressed");
       moved = true;
@@ -106,6 +114,7 @@ void handleGeneralInput() {
       Serial.println("Select Pressed");
       moved = true;
     }
+#endif
 
     if (moved) {
       lastMoveTime = currentTime;

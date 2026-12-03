@@ -33,7 +33,9 @@ void Console::launchGame(Game* game) {
 
   if (activeGame_ && activeGame_->usesFramebuffer()) {
     activeGame_->onRender(*this);
-    display.present();
+    if (!activeGame_->handlesPresent()) {
+      display.present();
+    }
     lastRenderMs_ = millis();
   }
 }
@@ -69,7 +71,9 @@ void Console::tick() {
     uint16_t interval = activeGame_->renderIntervalMs();
     if (activeGame_->shouldRender() && (interval == 0 || (now - lastRenderMs_) >= interval)) {
       activeGame_->onRender(*this);
-      display.present();
+      if (!activeGame_->handlesPresent()) {
+        display.present();
+      }
       lastRenderMs_ = millis();
     }
   } else {

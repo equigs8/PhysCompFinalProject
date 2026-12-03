@@ -12,26 +12,28 @@ namespace {
 
 constexpr const char* ROGUE_PREFS_NS = "rogue_cfg";
 
-constexpr uint16_t COL_VOID        = sdk::Colors::rgb(6, 7, 12);
-constexpr uint16_t COL_HUD_BG      = sdk::Colors::rgb(18, 22, 34);
-constexpr uint16_t COL_HUD_BORDER  = sdk::Colors::rgb(58, 68, 92);
-constexpr uint16_t COL_GOLD        = sdk::Colors::rgb(248, 204, 68);
-constexpr uint16_t COL_CYAN        = sdk::Colors::rgb(78, 224, 245);
-constexpr uint16_t COL_CRIMSON     = sdk::Colors::rgb(232, 62, 62);
-constexpr uint16_t COL_HP_GREEN    = sdk::Colors::rgb(52, 212, 102);
+// Unified Kenney 1-Bit Pack palette (warm dark plum surfaces + official pack accents)
+constexpr uint16_t COL_VOID        = sdk::Colors::rgb(18, 11, 16);    // #120B10 Unseen darkness
+constexpr uint16_t COL_TITLE_BG    = sdk::Colors::rgb(28, 17, 25);    // #1C1119 Title backdrop
+constexpr uint16_t COL_HUD_BG      = sdk::Colors::rgb(36, 22, 31);    // #24161F HUD & modal panels
+constexpr uint16_t COL_PANEL_INNER = sdk::Colors::rgb(54, 33, 46);    // #36212E Pill buttons / XP track
+constexpr uint16_t COL_HUD_BORDER  = sdk::Colors::rgb(122, 68, 74);   // #7A444A Kenney plum border
+constexpr uint16_t COL_CREAM       = sdk::Colors::rgb(207, 198, 184); // #CFC6B8 Kenney cream text
+constexpr uint16_t COL_TAN         = sdk::Colors::rgb(191, 121, 88);  // #BF7958 Kenney warm tan
+constexpr uint16_t COL_MUTED       = sdk::Colors::rgb(156, 134, 128); // #9C8680 Warm muted parchment
+constexpr uint16_t COL_GOLD        = sdk::Colors::rgb(244, 180, 27);  // #F4B41B Kenney gold
+constexpr uint16_t COL_CYAN        = sdk::Colors::rgb(60, 172, 215);  // #3CACD7 Kenney cyan
+constexpr uint16_t COL_CRIMSON     = sdk::Colors::rgb(230, 72, 46);   // #E6482E Kenney crimson
+constexpr uint16_t COL_HP_GREEN    = sdk::Colors::rgb(56, 217, 115);  // #38D973 Kenney emerald
 
-// Lit dungeon tile palette
-constexpr uint16_t COL_WALL_TOP    = sdk::Colors::rgb(64, 68, 86);
-constexpr uint16_t COL_WALL_FRONT  = sdk::Colors::rgb(98, 102, 124);
-constexpr uint16_t COL_WALL_MORTAR = sdk::Colors::rgb(36, 38, 52);
-constexpr uint16_t COL_FLOOR_A     = sdk::Colors::rgb(34, 36, 48);
-constexpr uint16_t COL_FLOOR_B     = sdk::Colors::rgb(42, 44, 58);
-constexpr uint16_t COL_FLOOR_WARM  = sdk::Colors::rgb(48, 44, 54);
+// Lit dungeon tile palette (anchored on Kenney #472D3C background plum)
+constexpr uint16_t COL_WALL_TOP    = sdk::Colors::rgb(154, 136, 130); // #9A8882 Warm stone (minimap wall)
+constexpr uint16_t COL_WALL_MORTAR = sdk::Colors::rgb(32, 20, 28);    // #20141C Deep plum mortar
+constexpr uint16_t COL_FLOOR_A     = sdk::Colors::rgb(56, 36, 48);    // #382430 Dark plum floor
+constexpr uint16_t COL_FLOOR_B     = sdk::Colors::rgb(64, 41, 55);    // #402937 Checker plum floor
 
 // Fog-of-war explored memory palette
-constexpr uint16_t COL_FOG_WALL    = sdk::Colors::rgb(26, 30, 42);
-constexpr uint16_t COL_FOG_FLOOR   = sdk::Colors::rgb(14, 16, 24);
-constexpr uint16_t COL_FOG_STAIRS  = sdk::Colors::rgb(96, 82, 42);
+constexpr uint16_t COL_FOG_FLOOR   = sdk::Colors::rgb(26, 16, 23);    // #1A1017 Explored floor
 
 const char* enemyName(uint8_t type) {
   switch (type) {
@@ -44,25 +46,58 @@ const char* enemyName(uint8_t type) {
   }
 }
 
-sdk::Sprite enemySprite(uint8_t type) {
+struct MaskSpec {
+  const uint16_t* mask;
+  uint16_t color;
+};
+
+MaskSpec enemyMask(uint8_t type) {
   switch (type) {
-    case 0: return rogue_spr::makeSprite(rogue_spr::SLIME_BITS);
-    case 1: return rogue_spr::makeSprite(rogue_spr::BAT_BITS);
-    case 2: return rogue_spr::makeSprite(rogue_spr::SKELETON_BITS);
-    case 3: return rogue_spr::makeSprite(rogue_spr::GOBLIN_BITS);
-    case 4: return rogue_spr::makeSprite(rogue_spr::BOSS_BITS);
-    default: return rogue_spr::makeSprite(rogue_spr::SLIME_BITS);
+    case 0: return {rogue_spr::SLIME_MASK,    rogue_spr::COL_GREEN};
+    case 1: return {rogue_spr::BAT_MASK,      rogue_spr::COL_TAN};
+    case 2: return {rogue_spr::SKELETON_MASK, rogue_spr::COL_CREAM};
+    case 3: return {rogue_spr::GOBLIN_MASK,   rogue_spr::COL_GREEN};
+    case 4: return {rogue_spr::BOSS_MASK,     rogue_spr::COL_RED};
+    default: return {rogue_spr::SLIME_MASK,   rogue_spr::COL_GREEN};
   }
 }
 
-sdk::Sprite itemSprite(uint8_t type) {
+MaskSpec itemMask(uint8_t type) {
   switch (type) {
-    case 0: return rogue_spr::makeSprite(rogue_spr::GOLD_BITS);
-    case 1: return rogue_spr::makeSprite(rogue_spr::POTION_BITS);
-    case 2: return rogue_spr::makeSprite(rogue_spr::SCROLL_BITS);
-    case 3: return rogue_spr::makeSprite(rogue_spr::SWORD_BITS);
-    case 4: return rogue_spr::makeSprite(rogue_spr::SHIELD_BITS);
-    default: return rogue_spr::makeSprite(rogue_spr::GOLD_BITS);
+    case 0: return {rogue_spr::GOLD_MASK,   rogue_spr::COL_GOLD};
+    case 1: return {rogue_spr::POTION_MASK, rogue_spr::COL_RED};
+    case 2: return {rogue_spr::SCROLL_MASK, rogue_spr::COL_CYAN};
+    case 3: return {rogue_spr::SWORD_MASK,  rogue_spr::COL_CREAM};
+    case 4: return {rogue_spr::SHIELD_MASK, rogue_spr::COL_CREAM};
+    default: return {rogue_spr::GOLD_MASK,  rogue_spr::COL_GOLD};
+  }
+}
+
+// Draw a 9-slice Kenney 1-Bit UI panel using direct-buffer Display::drawMask16
+void drawKenneyPanel(sdk::Display& disp, int x, int y, int cols, int rows,
+                     uint16_t fillCol, uint16_t borderCol, bool ornate = false) {
+  const uint16_t* tl = ornate ? rogue_spr::UI_DNG_TL : rogue_spr::UI_FRM_TL;
+  const uint16_t* t  = ornate ? rogue_spr::UI_DNG_T  : rogue_spr::UI_FRM_T;
+  const uint16_t* tr = ornate ? rogue_spr::UI_DNG_TR : rogue_spr::UI_FRM_TR;
+  const uint16_t* l  = ornate ? rogue_spr::UI_DNG_L  : rogue_spr::UI_FRM_L;
+  const uint16_t* r  = ornate ? rogue_spr::UI_DNG_R  : rogue_spr::UI_FRM_R;
+  const uint16_t* bl = ornate ? rogue_spr::UI_DNG_BL : rogue_spr::UI_FRM_BL;
+  const uint16_t* b  = ornate ? rogue_spr::UI_DNG_B  : rogue_spr::UI_FRM_B;
+  const uint16_t* br = ornate ? rogue_spr::UI_DNG_BR : rogue_spr::UI_FRM_BR;
+
+  int w = cols * 16;
+  int h = rows * 16;
+  disp.gfx().fillRect(x + 6, y + 6, w - 12, h - 12, fillCol);
+
+  for (int c = 0; c < cols; ++c) {
+    int px = x + c * 16;
+    disp.drawMask16((c == 0) ? tl : (c == cols - 1) ? tr : t, px, y, borderCol);
+    disp.drawMask16((c == 0) ? bl : (c == cols - 1) ? br : b, px, y + h - 16, borderCol);
+  }
+  for (int row = 1; row < rows - 1; ++row) {
+    int py = y + row * 16;
+    disp.drawMask16(l, x, py, borderCol);
+    disp.drawMask16(r, x + w - 16, py, borderCol);
   }
 }
 
@@ -117,15 +152,102 @@ void RoguelikeGame::onEnter(sdk::Console& console) {
   loadRecords();
   phase_ = PHASE_TITLE;
   showMinimap_ = false;
-  dirty_ = true;
   lastTitleBlink_ = false;
   animTime_ = 0.0f;
   hitFlashTimer_ = 0.0f;
   novaRingTimer_ = 0.0f;
+  prevCamX_ = -1;
+  prevCamY_ = -1;
+  prevHitFlash_ = false;
+  prevNovaR_ = 0;
+  markFullDirty();
 }
 
 void RoguelikeGame::onExit(sdk::Console& console) {
   (void)console;
+}
+
+// ==============================================================================
+// DIRTY-REGION TRACKING
+// ==============================================================================
+
+int RoguelikeGame::cameraX() const {
+  return constrain(playerX_ - VIEW_W / 2, 0, MAP_W - VIEW_W);
+}
+
+int RoguelikeGame::cameraY() const {
+  return constrain(playerY_ - VIEW_H / 2, 0, MAP_H - VIEW_H);
+}
+
+void RoguelikeGame::clearDirtyFlags() {
+  dirtyFull_ = false;
+  dirtyTitleBlink_ = false;
+  dirtyHud_ = false;
+  dirtyBottom_ = false;
+  dirtyDungeonFull_ = false;
+  dirtyOverlay_ = false;
+  dirtyHitBorder_ = false;
+  hasDungeonDirty_ = false;
+  dirtyX0_ = dirtyY0_ = dirtyX1_ = dirtyY1_ = 0;
+}
+
+void RoguelikeGame::markFullDirty() {
+  clearDirtyFlags();
+  dirtyFull_ = true;
+}
+
+void RoguelikeGame::markDungeonScreenRect(int x, int y, int w, int h) {
+  if (dirtyFull_ || dirtyDungeonFull_ || w <= 0 || h <= 0) return;
+  constexpr int VP_Y0 = VIEW_Y;
+  constexpr int VP_Y1 = VIEW_Y + VIEW_H * TILE_SIZE;
+  int x0 = max(0, x);
+  int y0 = max(VP_Y0, y);
+  int x1 = min(320, x + w);
+  int y1 = min(VP_Y1, y + h);
+  if (x0 >= x1 || y0 >= y1) return;
+
+  if (!hasDungeonDirty_) {
+    hasDungeonDirty_ = true;
+    dirtyX0_ = x0;
+    dirtyY0_ = y0;
+    dirtyX1_ = x1;
+    dirtyY1_ = y1;
+  } else {
+    dirtyX0_ = min(dirtyX0_, x0);
+    dirtyY0_ = min(dirtyY0_, y0);
+    dirtyX1_ = max(dirtyX1_, x1);
+    dirtyY1_ = max(dirtyY1_, y1);
+  }
+}
+
+void RoguelikeGame::markTileDirty(int mx, int my, int padPx) {
+  int vx = mx - cameraX();
+  int vy = my - cameraY();
+  markDungeonScreenRect(vx * TILE_SIZE - padPx,
+                        VIEW_Y + vy * TILE_SIZE - padPx,
+                        TILE_SIZE + padPx * 2,
+                        TILE_SIZE + padPx * 2);
+}
+
+void RoguelikeGame::markFloaterDirty(const FloatingText& fl) {
+  int sx = static_cast<int>(fl.worldX) - cameraX() * TILE_SIZE;
+  int sy = VIEW_Y + static_cast<int>(fl.worldY) - cameraY() * TILE_SIZE;
+  int w = static_cast<int>(strlen(fl.text)) * 6 + 2;
+  markDungeonScreenRect(sx - 1, sy - 1, w + 2, 11);
+}
+
+void RoguelikeGame::syncHudAndBarDirty() {
+  if (hp_ != lastHudHp_ || maxHp_ != lastHudMaxHp_ || atk_ != lastHudAtk_ ||
+      def_ != lastHudDef_ || level_ != lastHudLvl_ || xp_ != lastHudXp_ ||
+      xpToNext_ != lastHudXpNext_ || floor_ != lastHudFloor_ || gold_ != lastHudGold_) {
+    dirtyHud_ = true;
+  }
+  bool onStairs = (tiles_[playerY_][playerX_] == TILE_STAIRS);
+  if (potions_ != lastBarPotions_ || scrolls_ != lastBarScrolls_ ||
+      onStairs != lastBarOnStairs_ || logColor_ != lastBarLogCol_ ||
+      strcmp(logText_, lastBarLog_) != 0) {
+    dirtyBottom_ = true;
+  }
 }
 
 // ==============================================================================
@@ -157,6 +279,9 @@ void RoguelikeGame::startNewRun(sdk::Console& console) {
   generateFloor(1);
   phase_ = PHASE_PLAYING;
   setLog("Floor 1: Find the stairs!", COL_GOLD);
+  prevHitFlash_ = false;
+  prevNovaR_ = 0;
+  markFullDirty();
   console.audio.playSelect();
 }
 
@@ -400,7 +525,11 @@ void RoguelikeGame::generateFloor(int floorNum) {
     spawnItem(ITEM_POTION, r.x, r.y, 1);
   }
 
+  prevCamX_ = -1;
+  prevCamY_ = -1;
+  memset(prevVis_, VIS_UNSEEN, sizeof(prevVis_));
   recomputeFov();
+  dirtyDungeonFull_ = true;
 }
 
 bool RoguelikeGame::hasLineOfSight(int x0, int y0, int x1, int y1) const {
@@ -413,6 +542,8 @@ bool RoguelikeGame::hasLineOfSight(int x0, int y0, int x1, int y1) const {
   int cx = x0;
   int cy = y0;
   while (cx != x1 || cy != y1) {
+    int prevX = cx;
+    int prevY = cy;
     int e2 = 2 * err;
     if (e2 > -dy) {
       err -= dy;
@@ -422,14 +553,21 @@ bool RoguelikeGame::hasLineOfSight(int x0, int y0, int x1, int y1) const {
       err += dx;
       cy += sy;
     }
-    if (cx == x1 && cy == y1) return true;
     if (cx < 0 || cx >= MAP_W || cy < 0 || cy >= MAP_H) return false;
+    // Prevent diagonal rays from leaking through touching wall corners
+    if (cx != prevX && cy != prevY &&
+        tiles_[prevY][cx] == TILE_WALL && tiles_[cy][prevX] == TILE_WALL) {
+      return false;
+    }
+    if (cx == x1 && cy == y1) return true;
     if (tiles_[cy][cx] == TILE_WALL) return false;
   }
   return true;
 }
 
 void RoguelikeGame::recomputeFov() {
+  memcpy(prevVis_, vis_, sizeof(vis_));
+
   for (int y = 0; y < MAP_H; ++y) {
     for (int x = 0; x < MAP_W; ++x) {
       if (vis_[y][x] == VIS_VISIBLE) {
@@ -438,19 +576,67 @@ void RoguelikeGame::recomputeFov() {
     }
   }
 
-  constexpr int R = 6;
-  constexpr float R2 = 5.6f * 5.6f;
+  constexpr int R = 7;
+  constexpr int R2 = 46; // 6.78^2 in integer math
   int yMin = max(0, playerY_ - R);
   int yMax = min(MAP_H - 1, playerY_ + R);
   int xMin = max(0, playerX_ - R);
   int xMax = min(MAP_W - 1, playerX_ + R);
 
+  // Pass 1: Reveal all non-wall tiles with clear line of sight
   for (int y = yMin; y <= yMax; ++y) {
+    int dy = y - playerY_;
+    int dy2 = dy * dy;
     for (int x = xMin; x <= xMax; ++x) {
-      float dist2 = static_cast<float>((x - playerX_) * (x - playerX_) +
-                                       (y - playerY_) * (y - playerY_));
-      if (dist2 <= R2 && hasLineOfSight(playerX_, playerY_, x, y)) {
+      if (tiles_[y][x] == TILE_WALL) continue;
+      int dx = x - playerX_;
+      if (dx * dx + dy2 <= R2 && hasLineOfSight(playerX_, playerY_, x, y)) {
         vis_[y][x] = VIS_VISIBLE;
+      }
+    }
+  }
+
+  // Pass 2: Wall-hugging visibility — any wall bordering a visible floor tile stays steadily lit
+  // (eliminates Bresenham grazing artifacts where straight room walls flicker on/off per step)
+  int wyMin = max(0, yMin - 1);
+  int wyMax = min(MAP_H - 1, yMax + 1);
+  int wxMin = max(0, xMin - 1);
+  int wxMax = min(MAP_W - 1, xMax + 1);
+  for (int y = wyMin; y <= wyMax; ++y) {
+    for (int x = wxMin; x <= wxMax; ++x) {
+      if (tiles_[y][x] != TILE_WALL) continue;
+      bool touchesVisibleFloor = false;
+      for (int oy = -1; oy <= 1 && !touchesVisibleFloor; ++oy) {
+        for (int ox = -1; ox <= 1; ++ox) {
+          if (ox == 0 && oy == 0) continue;
+          int nx = x + ox;
+          int ny = y + oy;
+          if (nx >= 0 && nx < MAP_W && ny >= 0 && ny < MAP_H &&
+              tiles_[ny][nx] != TILE_WALL && vis_[ny][nx] == VIS_VISIBLE) {
+            touchesVisibleFloor = true;
+            break;
+          }
+        }
+      }
+      if (touchesVisibleFloor) {
+        vis_[y][x] = VIS_VISIBLE;
+      }
+    }
+  }
+
+  // Mark only tiles whose visibility state changed (or full dungeon if camera scrolled)
+  int camX = cameraX();
+  int camY = cameraY();
+  if (camX != prevCamX_ || camY != prevCamY_) {
+    dirtyDungeonFull_ = true;
+  } else {
+    for (int vy = 0; vy < VIEW_H; ++vy) {
+      int my = camY + vy;
+      for (int vx = 0; vx < VIEW_W; ++vx) {
+        int mx = camX + vx;
+        if (vis_[my][mx] != prevVis_[my][mx]) {
+          markTileDirty(mx, my);
+        }
       }
     }
   }
@@ -491,6 +677,7 @@ void RoguelikeGame::addFloater(int tileX, int tileY, const char* txt, uint16_t c
       floaters_[i].color = color;
       strncpy(floaters_[i].text, txt, sizeof(floaters_[i].text) - 1);
       floaters_[i].text[sizeof(floaters_[i].text) - 1] = '\0';
+      markFloaterDirty(floaters_[i]);
       return;
     }
   }
@@ -518,6 +705,7 @@ void RoguelikeGame::grantXp(sdk::Console& console, int amount) {
 
 void RoguelikeGame::openChest(sdk::Console& console, int x, int y) {
   tiles_[y][x] = TILE_CHEST_OPEN;
+  markTileDirty(x, y);
   console.audio.playPickup();
 
   int roll = static_cast<int>(random(0, 100));
@@ -553,6 +741,7 @@ void RoguelikeGame::pickupItemsAt(sdk::Console& console, int x, int y) {
   for (int i = 0; i < MAX_ITEMS; ++i) {
     if (items_[i].active && items_[i].x == x && items_[i].y == y) {
       items_[i].active = false;
+      markTileDirty(x, y);
       console.audio.playPickup();
       char buf[40];
       switch (items_[i].type) {
@@ -592,6 +781,8 @@ void RoguelikeGame::attackEnemy(sdk::Console& console, int enemyIdx, int dx, int
   Enemy& e = enemies_[enemyIdx];
   playerBumpX_ = static_cast<float>(dx * 5);
   playerBumpY_ = static_cast<float>(dy * 5);
+  markTileDirty(playerX_, playerY_, 6);
+  markTileDirty(e.x, e.y, 6);
 
   int base = max(1, atk_ - e.def + static_cast<int>(random(-1, 2)));
   bool crit = (random(0, 100) < 14);
@@ -602,7 +793,7 @@ void RoguelikeGame::attackEnemy(sdk::Console& console, int enemyIdx, int dx, int
 
   char fbuf[12];
   snprintf(fbuf, sizeof(fbuf), crit ? "-%d!" : "-%d", dmg);
-  addFloater(e.x, e.y, fbuf, crit ? COL_GOLD : sdk::Colors::White);
+  addFloater(e.x, e.y, fbuf, crit ? COL_GOLD : COL_CREAM);
 
   if (e.hp <= 0) {
     e.alive = false;
@@ -626,7 +817,7 @@ void RoguelikeGame::attackEnemy(sdk::Console& console, int enemyIdx, int dx, int
   } else {
     char buf[40];
     snprintf(buf, sizeof(buf), "%s %s for %d dmg", crit ? "CRIT" : "Hit", enemyName(e.type), dmg);
-    setLog(buf, crit ? COL_GOLD : sdk::Colors::White);
+    setLog(buf, crit ? COL_GOLD : COL_CREAM);
     console.audio.playHit();
   }
 }
@@ -647,6 +838,7 @@ void RoguelikeGame::castNovaScroll(sdk::Console& console) {
     if (dist2 <= 13) { // Radius ~3.6 tiles
       e.hp -= dmg;
       e.alerted = true;
+      markTileDirty(e.x, e.y, 6);
       hitCount++;
       char fbuf[12];
       snprintf(fbuf, sizeof(fbuf), "-%d*", dmg);
@@ -672,8 +864,12 @@ void RoguelikeGame::castNovaScroll(sdk::Console& console) {
 }
 
 void RoguelikeGame::tryPlayerMove(sdk::Console& console, int dx, int dy) {
+  bool oldFacing = playerFacingLeft_;
   if (dx < 0) playerFacingLeft_ = true;
   else if (dx > 0) playerFacingLeft_ = false;
+  if (playerFacingLeft_ != oldFacing) {
+    markTileDirty(playerX_, playerY_);
+  }
 
   int nx = playerX_ + dx;
   int ny = playerY_ + dy;
@@ -699,6 +895,8 @@ void RoguelikeGame::tryPlayerMove(sdk::Console& console, int dx, int dy) {
   // 3. Normal step
   if (!isWalkable(nx, ny)) return;
 
+  int oldX = playerX_;
+  int oldY = playerY_;
   playerX_ = nx;
   playerY_ = ny;
   turns_++;
@@ -711,6 +909,8 @@ void RoguelikeGame::tryPlayerMove(sdk::Console& console, int dx, int dy) {
   }
 
   recomputeFov();
+  markTileDirty(oldX, oldY, 6);
+  markTileDirty(playerX_, playerY_, 6);
   runEnemyTurns(console);
 }
 
@@ -738,6 +938,7 @@ void RoguelikeGame::runEnemyTurns(sdk::Console& console) {
       e.facingLeft = (dx < 0);
       e.bumpX = static_cast<float>(dx * 5);
       e.bumpY = static_cast<float>(dy * 5);
+      markTileDirty(e.x, e.y, 6);
 
       int dmg = max(1, e.atk - def_ + static_cast<int>(random(0, 2)));
       hp_ -= dmg;
@@ -797,10 +998,13 @@ void RoguelikeGame::runEnemyTurns(sdk::Console& console) {
       int tx = e.x + stepX;
       int ty = e.y + stepY;
       if (isWalkable(tx, ty) && !(tx == playerX_ && ty == playerY_) && findEnemyAt(tx, ty) == -1) {
+        bool wasVis = (vis_[e.y][e.x] == VIS_VISIBLE);
+        if (wasVis) markTileDirty(e.x, e.y, 6);
         if (stepX < 0) e.facingLeft = true;
         else if (stepX > 0) e.facingLeft = false;
         e.x = static_cast<int8_t>(tx);
         e.y = static_cast<int8_t>(ty);
+        if (vis_[e.y][e.x] == VIS_VISIBLE) markTileDirty(e.x, e.y, 6);
       }
     }
   }
@@ -810,6 +1014,9 @@ void RoguelikeGame::handlePlayerDeath(sdk::Console& console) {
   phase_ = PHASE_GAME_OVER;
   showMinimap_ = false;
   saveRecordsIfBest();
+  dirtyOverlay_ = true;
+  dirtyHud_ = true;
+  dirtyBottom_ = true;
   console.audio.playLose();
 }
 
@@ -820,60 +1027,15 @@ void RoguelikeGame::handlePlayerDeath(sdk::Console& console) {
 void RoguelikeGame::onUpdate(sdk::Console& console, float dt) {
   animTime_ += dt;
 
-  // Decay visual micro-animations and keep screen dirty only while animating
-  if (hitFlashTimer_ > 0.0f) {
-    hitFlashTimer_ = max(0.0f, hitFlashTimer_ - dt);
-    dirty_ = true;
-  }
-  if (novaRingTimer_ > 0.0f) {
-    novaRingTimer_ = max(0.0f, novaRingTimer_ - dt);
-    dirty_ = true;
-  }
-
-  float decay = max(0.0f, 1.0f - dt * 14.0f);
-  if (fabsf(playerBumpX_) > 0.25f || fabsf(playerBumpY_) > 0.25f) {
-    playerBumpX_ *= decay;
-    playerBumpY_ *= decay;
-    dirty_ = true;
-  } else if (playerBumpX_ != 0.0f || playerBumpY_ != 0.0f) {
-    playerBumpX_ = 0.0f;
-    playerBumpY_ = 0.0f;
-    dirty_ = true;
-  }
-
-  for (int i = 0; i < MAX_ENEMIES; ++i) {
-    if (!enemies_[i].alive) continue;
-    if (fabsf(enemies_[i].bumpX) > 0.25f || fabsf(enemies_[i].bumpY) > 0.25f) {
-      enemies_[i].bumpX *= decay;
-      enemies_[i].bumpY *= decay;
-      dirty_ = true;
-    } else if (enemies_[i].bumpX != 0.0f || enemies_[i].bumpY != 0.0f) {
-      enemies_[i].bumpX = 0.0f;
-      enemies_[i].bumpY = 0.0f;
-      dirty_ = true;
-    }
-  }
-  for (int i = 0; i < MAX_FLOATERS; ++i) {
-    if (floaters_[i].active) {
-      floaters_[i].worldY -= dt * 16.0f;
-      floaters_[i].timer -= dt;
-      if (floaters_[i].timer <= 0.0f) {
-        floaters_[i].active = false;
-      }
-      dirty_ = true;
-    }
-  }
-
   // Phase input
   if (phase_ == PHASE_TITLE) {
     bool blink = (static_cast<int>(animTime_ * 2.2f) & 1) == 0;
     if (blink != lastTitleBlink_) {
       lastTitleBlink_ = blink;
-      dirty_ = true;
+      if (!dirtyFull_) dirtyTitleBlink_ = true;
     }
     if (console.input.pressed(sdk::BTN_A) || console.input.pressed(sdk::BTN_SELECT)) {
       startNewRun(console);
-      dirty_ = true;
     }
     return;
   }
@@ -881,7 +1043,6 @@ void RoguelikeGame::onUpdate(sdk::Console& console, float dt) {
   if (phase_ == PHASE_GAME_OVER) {
     if (console.input.pressed(sdk::BTN_A) || console.input.pressed(sdk::BTN_SELECT)) {
       startNewRun(console);
-      dirty_ = true;
     }
     return;
   }
@@ -889,7 +1050,11 @@ void RoguelikeGame::onUpdate(sdk::Console& console, float dt) {
   // Toggle Minimap overlay with SELECT
   if (console.input.pressed(sdk::BTN_SELECT)) {
     showMinimap_ = !showMinimap_;
-    dirty_ = true;
+    if (showMinimap_) {
+      dirtyOverlay_ = true;
+    } else {
+      markDungeonScreenRect(32, 32, 256, 176);
+    }
     console.audio.playSelect();
     return;
   }
@@ -897,27 +1062,89 @@ void RoguelikeGame::onUpdate(sdk::Console& console, float dt) {
   if (showMinimap_) {
     if (console.input.pressed(sdk::BTN_B) || console.input.pressed(sdk::BTN_A)) {
       showMinimap_ = false;
-      dirty_ = true;
+      markDungeonScreenRect(32, 32, 256, 176);
       console.audio.playMove();
     }
     return;
   }
 
-  // D-Pad movement / bump combat
-  if (console.input.repeated(sdk::BTN_UP, 200, 115)) {
+  // Decay visual micro-animations and dirty ONLY their exact screen bounds
+  if (hitFlashTimer_ > 0.0f) {
+    hitFlashTimer_ = max(0.0f, hitFlashTimer_ - dt);
+  }
+  bool wantHit = (hitFlashTimer_ > 0.0f);
+  if (wantHit != prevHitFlash_) {
+    dirtyHitBorder_ = true;
+  }
+
+  if (novaRingTimer_ > 0.0f || prevNovaR_ > 0) {
+    if (prevNovaR_ > 0) {
+      markDungeonScreenRect(prevNovaCx_ - prevNovaR_ - 3,
+                            prevNovaCy_ - prevNovaR_ - 3,
+                            prevNovaR_ * 2 + 7,
+                            prevNovaR_ * 2 + 7);
+    }
+    if (novaRingTimer_ > 0.0f) {
+      novaRingTimer_ = max(0.0f, novaRingTimer_ - dt);
+    }
+    if (novaRingTimer_ > 0.0f) {
+      float prog = 1.0f - (novaRingTimer_ / 0.36f);
+      int r = 6 + static_cast<int>(prog * 54.0f);
+      int cx = (playerX_ - cameraX()) * TILE_SIZE + static_cast<int>(playerBumpX_) + 8;
+      int cy = VIEW_Y + (playerY_ - cameraY()) * TILE_SIZE + static_cast<int>(playerBumpY_) + 8;
+      markDungeonScreenRect(cx - r - 3, cy - r - 3, r * 2 + 7, r * 2 + 7);
+    } else {
+      prevNovaR_ = 0;
+    }
+  }
+
+  float decay = max(0.0f, 1.0f - dt * 14.0f);
+  if (fabsf(playerBumpX_) > 0.25f || fabsf(playerBumpY_) > 0.25f) {
+    markTileDirty(playerX_, playerY_, 6);
+    playerBumpX_ *= decay;
+    playerBumpY_ *= decay;
+  } else if (playerBumpX_ != 0.0f || playerBumpY_ != 0.0f) {
+    markTileDirty(playerX_, playerY_, 6);
+    playerBumpX_ = 0.0f;
+    playerBumpY_ = 0.0f;
+  }
+
+  for (int i = 0; i < MAX_ENEMIES; ++i) {
+    if (!enemies_[i].alive) continue;
+    if (fabsf(enemies_[i].bumpX) > 0.25f || fabsf(enemies_[i].bumpY) > 0.25f) {
+      markTileDirty(enemies_[i].x, enemies_[i].y, 6);
+      enemies_[i].bumpX *= decay;
+      enemies_[i].bumpY *= decay;
+    } else if (enemies_[i].bumpX != 0.0f || enemies_[i].bumpY != 0.0f) {
+      markTileDirty(enemies_[i].x, enemies_[i].y, 6);
+      enemies_[i].bumpX = 0.0f;
+      enemies_[i].bumpY = 0.0f;
+    }
+  }
+
+  for (int i = 0; i < MAX_FLOATERS; ++i) {
+    if (floaters_[i].active) {
+      markFloaterDirty(floaters_[i]);
+      floaters_[i].worldY -= dt * 16.0f;
+      floaters_[i].timer -= dt;
+      if (floaters_[i].timer <= 0.0f) {
+        floaters_[i].active = false;
+      } else {
+        markFloaterDirty(floaters_[i]);
+      }
+    }
+  }
+
+  // Crisp D-Pad movement / bump combat
+  if (console.input.repeated(sdk::BTN_UP, 175, 95)) {
     tryPlayerMove(console, 0, -1);
-    dirty_ = true;
-  } else if (console.input.repeated(sdk::BTN_DOWN, 200, 115)) {
+  } else if (console.input.repeated(sdk::BTN_DOWN, 175, 95)) {
     tryPlayerMove(console, 0, 1);
-    dirty_ = true;
-  } else if (console.input.repeated(sdk::BTN_LEFT, 200, 115)) {
+  } else if (console.input.repeated(sdk::BTN_LEFT, 175, 95)) {
     tryPlayerMove(console, -1, 0);
-    dirty_ = true;
-  } else if (console.input.repeated(sdk::BTN_RIGHT, 200, 115)) {
+  } else if (console.input.repeated(sdk::BTN_RIGHT, 175, 95)) {
     tryPlayerMove(console, 1, 0);
-    dirty_ = true;
   } else if (console.input.pressed(sdk::BTN_A)) {
-    dirty_ = true;
     // Context-sensitive A: Descend stairs OR drink potion
     if (tiles_[playerY_][playerX_] == TILE_STAIRS) {
       floor_++;
@@ -953,78 +1180,156 @@ void RoguelikeGame::onUpdate(sdk::Console& console, float dt) {
       setLog("No Health Potions left!", COL_CRIMSON);
     }
   } else if (console.input.pressed(sdk::BTN_B)) {
-    dirty_ = true;
     // B: Cast Nova Scroll if owned, otherwise Wait 1 Turn
     if (scrolls_ > 0) {
       castNovaScroll(console);
       turns_++;
       runEnemyTurns(console);
     } else {
-      setLog("Waited 1 turn...", sdk::Colors::LightGray);
+      setLog("Waited 1 turn...", COL_MUTED);
       console.audio.playMove();
       turns_++;
       runEnemyTurns(console);
     }
   }
+
+  // Flag hit border immediately if an enemy hit us during this turn
+  if ((hitFlashTimer_ > 0.0f) != prevHitFlash_) {
+    dirtyHitBorder_ = true;
+  }
+  syncHudAndBarDirty();
 }
 
 // ==============================================================================
-// RENDERING (320x240 FLICKER-FREE FRAMEBUFFER)
+// RENDERING (320x240 DIRTY-RECT FRAMEBUFFER)
 // ==============================================================================
 
 void RoguelikeGame::onRender(sdk::Console& console) {
-  dirty_ = false;
+  auto& disp = console.display;
+
   if (phase_ == PHASE_TITLE) {
-    renderTitle(console);
+    if (dirtyFull_) {
+      renderTitle(console);
+      disp.present();
+    } else if (dirtyTitleBlink_) {
+      renderTitleBlink(console);
+      disp.presentRect(40, 190, 240, 20);
+    }
+    clearDirtyFlags();
     return;
   }
 
-  console.display.clear(COL_VOID);
-  renderDungeon(console);
-  renderHud(console);
-  renderBottomBar(console);
+  syncHudAndBarDirty();
 
-  if (showMinimap_) {
-    renderMinimap(console);
+  if (dirtyFull_) {
+    disp.clear(COL_VOID);
+    renderDungeonRegion(console, 0, 0, VIEW_W - 1, VIEW_H - 1);
+    renderHud(console);
+    renderBottomBar(console);
+    if (showMinimap_) {
+      renderMinimap(console);
+    }
+    if (phase_ == PHASE_GAME_OVER) {
+      renderGameOver(console);
+    }
+    disp.present();
+  } else {
+    if (dirtyDungeonFull_) {
+      renderDungeonRegion(console, 0, 0, VIEW_W - 1, VIEW_H - 1);
+      if (showMinimap_) {
+        renderMinimap(console);
+      }
+      if (phase_ == PHASE_GAME_OVER) {
+        renderGameOver(console);
+      }
+      disp.presentRect(0, VIEW_Y, 320, VIEW_H * TILE_SIZE);
+    } else if (hasDungeonDirty_ && !showMinimap_ && phase_ == PHASE_PLAYING) {
+      int vx0 = max(0, dirtyX0_ / TILE_SIZE);
+      int vx1 = min(VIEW_W - 1, (dirtyX1_ - 1) / TILE_SIZE);
+      int vy0 = max(0, (dirtyY0_ - VIEW_Y) / TILE_SIZE);
+      int vy1 = min(VIEW_H - 1, (dirtyY1_ - VIEW_Y - 1) / TILE_SIZE);
+      if (vx0 <= vx1 && vy0 <= vy1) {
+        renderDungeonRegion(console, vx0, vy0, vx1, vy1);
+        disp.presentRect(vx0 * TILE_SIZE,
+                         VIEW_Y + vy0 * TILE_SIZE,
+                         (vx1 - vx0 + 1) * TILE_SIZE,
+                         (vy1 - vy0 + 1) * TILE_SIZE);
+      }
+    }
+
+    if (dirtyHitBorder_ && !dirtyDungeonFull_ && !showMinimap_ && phase_ == PHASE_PLAYING) {
+      renderHitBorder(console);
+    }
+
+    if (dirtyOverlay_) {
+      if (showMinimap_) {
+        renderMinimap(console);
+        disp.presentRect(32, 32, 256, 176);
+      } else if (phase_ == PHASE_GAME_OVER) {
+        renderGameOver(console);
+        disp.presentRect(32, 40, 256, 160);
+      }
+    }
+
+    if (dirtyHud_) {
+      renderHud(console);
+      disp.presentRect(0, 0, 320, 22);
+    }
+
+    if (dirtyBottom_) {
+      renderBottomBar(console);
+      disp.presentRect(0, 214, 320, 26);
+    }
   }
-  if (phase_ == PHASE_GAME_OVER) {
-    renderGameOver(console);
-  }
+
+  prevCamX_ = cameraX();
+  prevCamY_ = cameraY();
+  prevHitFlash_ = (hitFlashTimer_ > 0.0f);
+  clearDirtyFlags();
 }
 
 void RoguelikeGame::renderTitle(sdk::Console& console) {
   auto& disp = console.display;
-  auto& g = disp.gfx();
 
-  disp.clear(sdk::Colors::rgb(12, 14, 24));
+  disp.clear(COL_TITLE_BG);
 
-  // Decorative stone border frame
-  g.drawRect(8, 8, 304, 224, COL_HUD_BORDER);
-  g.drawRect(10, 10, 300, 220, sdk::Colors::rgb(34, 40, 58));
+  // Full-screen ornate Kenney 1-Bit dungeon border (20x15 tiles = 320x240)
+  drawKenneyPanel(disp, 0, 0, 20, 15, COL_TITLE_BG, COL_HUD_BORDER, true);
 
   // Title header with hero & boss sprites
-  disp.drawSprite(rogue_spr::makeSprite(rogue_spr::HERO_BITS), 34, 26, 2, false);
-  disp.drawSprite(rogue_spr::makeSprite(rogue_spr::BOSS_BITS), 254, 26, 2, true);
+  disp.drawMask16(rogue_spr::HERO_MASK, 26, 20, rogue_spr::COL_CYAN, 2, false);
+  disp.drawMask16(rogue_spr::BOSS_MASK, 262, 20, rogue_spr::COL_RED, 2, true);
 
-  disp.drawCenteredText("CRYPT CRAWL", 28, COL_GOLD, 2);
-  disp.drawCenteredText("ENDLESS DUNGEON DELVE", 52, sdk::Colors::LightGray, 1);
+  disp.drawCenteredText("CRYPT CRAWL", 22, COL_GOLD, 2);
+  disp.drawCenteredText("ENDLESS DUNGEON DELVE", 44, COL_TAN, 1);
 
-  // Controls card
-  disp.drawPanel(30, 74, 260, 80, COL_HUD_BG, COL_HUD_BORDER);
-  disp.drawText("D-PAD : Move & Bump-Attack", 44, 84, sdk::Colors::White, 1);
-  disp.drawText("  A   : Drink Potion / Stairs", 44, 99, COL_HP_GREEN, 1);
-  disp.drawText("  B   : Cast Nova Scroll / Wait", 44, 114, COL_CYAN, 1);
-  disp.drawText(" SEL  : Toggle Floor Minimap", 44, 129, COL_GOLD, 1);
+  // Controls card using Kenney 9-slice rounded RPG frame (17x6 tiles = 272x96)
+  drawKenneyPanel(disp, 24, 62, 17, 6, COL_HUD_BG, COL_HUD_BORDER, false);
+  disp.drawMask16(rogue_spr::UI_DPAD,     38, 72,  COL_CREAM);
+  disp.drawText("D-PAD : Move & Attack",   60, 76,  COL_CREAM, 1);
+  disp.drawMask16(rogue_spr::POTION_MASK, 38, 90,  COL_CRIMSON);
+  disp.drawText("  A   : Potion / Stairs", 60, 94,  COL_HP_GREEN, 1);
+  disp.drawMask16(rogue_spr::SCROLL_MASK, 38, 108, COL_CYAN);
+  disp.drawText("  B   : Nova / Wait",     60, 112, COL_CYAN, 1);
+  disp.drawMask16(rogue_spr::UI_MAP,      38, 126, COL_TAN);
+  disp.drawText(" SEL  : Floor Minimap",   60, 130, COL_GOLD, 1);
 
-  // Persistent NVS Records
+  // Persistent NVS Records with Kenney Trophy icon
   char recBuf[44];
-  snprintf(recBuf, sizeof(recBuf), "BEST FLOOR: F%u   BEST SCORE: %lu",
+  snprintf(recBuf, sizeof(recBuf), "BEST F%u   HIGH SCORE: %lu",
            static_cast<unsigned>(bestFloor_), static_cast<unsigned long>(bestScore_));
-  disp.drawCenteredText(recBuf, 166, COL_GOLD, 1);
+  int recW = static_cast<int>(strlen(recBuf)) * 6;
+  int recX = max(22, (320 - (recW + 20)) / 2);
+  disp.drawMask16(rogue_spr::UI_TROPHY, recX, 163, COL_GOLD);
+  disp.drawText(recBuf, recX + 20, 167, COL_TAN, 1);
 
-  // Blinking start prompt
-  bool blink = (static_cast<int>(animTime_ * 2.5f) & 1) == 0;
-  disp.drawCenteredText("PRESS A TO DELVE", 194, blink ? sdk::Colors::White : COL_GOLD, 2);
+  renderTitleBlink(console);
+}
+
+void RoguelikeGame::renderTitleBlink(sdk::Console& console) {
+  auto& disp = console.display;
+  disp.gfx().fillRect(40, 190, 240, 20, COL_TITLE_BG);
+  disp.drawCenteredText("PRESS A TO DELVE", 192, lastTitleBlink_ ? COL_CREAM : COL_GOLD, 2);
 }
 
 void RoguelikeGame::renderHud(sdk::Console& console) {
@@ -1034,71 +1339,104 @@ void RoguelikeGame::renderHud(sdk::Console& console) {
   g.fillRect(0, 0, 320, 22, COL_HUD_BG);
   g.drawFastHLine(0, 21, 320, COL_HUD_BORDER);
 
-  // HP Bar
-  constexpr int bx = 4, by = 4, bw = 64, bh = 11;
-  g.fillRect(bx, by, bw, bh, sdk::Colors::rgb(42, 16, 20));
-  int fillW = (maxHp_ > 0) ? ((bw - 2) * hp_) / maxHp_ : 0;
-  uint16_t hpCol = (hp_ * 3 <= maxHp_) ? COL_CRIMSON : COL_HP_GREEN;
-  if (fillW > 0) {
-    g.fillRect(bx + 1, by + 1, fillW, bh - 2, hpCol);
+  // 4 Kenney 1-Bit Hearts (8 half-heart steps)
+  int halfHearts = 0;
+  if (hp_ > 0 && maxHp_ > 0) {
+    halfHearts = max(1, min(8, (hp_ * 8 + maxHp_ / 2) / maxHp_));
+    if (hp_ == maxHp_) halfHearts = 8;
   }
-  g.drawRect(bx, by, bw, bh, COL_HUD_BORDER);
+  for (int h = 0; h < 4; ++h) {
+    int hx = 2 + h * 13;
+    if (halfHearts >= (h + 1) * 2) {
+      disp.drawMask16(rogue_spr::UI_HEART_FULL, hx, 1, COL_CRIMSON);
+    } else if (halfHearts == h * 2 + 1) {
+      disp.drawMask16(rogue_spr::UI_HEART_HALF, hx, 1, COL_CRIMSON);
+    } else {
+      disp.drawMask16(rogue_spr::UI_HEART_EMPTY, hx, 1, COL_HUD_BORDER);
+    }
+  }
 
   char buf[32];
   snprintf(buf, sizeof(buf), "%d/%d", hp_, maxHp_);
-  disp.drawText(buf, 72, 6, sdk::Colors::White, 1);
+  disp.drawText(buf, 58, 5, (hp_ * 3 <= maxHp_) ? COL_CRIMSON : COL_CREAM, 1);
 
-  // Level & ATK/DEF
-  snprintf(buf, sizeof(buf), "LV%d A%d D%d", level_, atk_, def_);
-  disp.drawText(buf, 122, 6, COL_CYAN, 1);
+  // Level
+  snprintf(buf, sizeof(buf), "L%d", level_);
+  disp.drawText(buf, 96, 5, COL_TAN, 1);
 
-  // Floor & Gold (right-aligned)
-  snprintf(buf, sizeof(buf), "F%d $%d", floor_, gold_);
-  int fw = static_cast<int>(strlen(buf)) * 6;
-  disp.drawText(buf, 316 - fw, 6, COL_GOLD, 1);
+  // ATK (Kenney Sword icon) & DEF (Kenney Shield icon)
+  disp.drawMask16(rogue_spr::SWORD_MASK, 118, 1, COL_CREAM);
+  snprintf(buf, sizeof(buf), "%d", atk_);
+  disp.drawText(buf, 136, 5, COL_CREAM, 1);
+
+  disp.drawMask16(rogue_spr::SHIELD_MASK, 156, 1, COL_CYAN);
+  snprintf(buf, sizeof(buf), "%d", def_);
+  disp.drawText(buf, 174, 5, COL_CYAN, 1);
+
+  // Floor (Kenney Stairs icon) & Gold (Kenney Coin icon)
+  disp.drawMask16(rogue_spr::STAIRS_MASK, 206, 1, COL_GOLD);
+  snprintf(buf, sizeof(buf), "F%d", floor_);
+  disp.drawText(buf, 224, 5, COL_GOLD, 1);
+
+  disp.drawMask16(rogue_spr::UI_COIN, 256, 1, COL_GOLD);
+  snprintf(buf, sizeof(buf), "%d", gold_);
+  disp.drawText(buf, 272, 5, COL_GOLD, 1);
 
   // Thin XP progress bar along bottom edge of top HUD
   int xpW = (xpToNext_ > 0) ? (312 * xp_) / xpToNext_ : 0;
-  g.fillRect(4, 18, 312, 2, sdk::Colors::rgb(30, 34, 48));
+  g.fillRect(4, 18, 312, 2, COL_PANEL_INNER);
   if (xpW > 0) {
     g.fillRect(4, 18, min(312, xpW), 2, COL_GOLD);
   }
+
+  lastHudHp_ = hp_;
+  lastHudMaxHp_ = maxHp_;
+  lastHudAtk_ = atk_;
+  lastHudDef_ = def_;
+  lastHudLvl_ = level_;
+  lastHudXp_ = xp_;
+  lastHudXpNext_ = xpToNext_;
+  lastHudFloor_ = floor_;
+  lastHudGold_ = gold_;
 }
 
-void RoguelikeGame::renderDungeon(sdk::Console& console) {
+void RoguelikeGame::renderDungeonRegion(sdk::Console& console, int vx0, int vy0, int vx1, int vy1) {
   auto& disp = console.display;
   auto& g = disp.gfx();
 
-  int camX = constrain(playerX_ - VIEW_W / 2, 0, MAP_W - VIEW_W);
-  int camY = constrain(playerY_ - VIEW_H / 2, 0, MAP_H - VIEW_H);
+  int camX = cameraX();
+  int camY = cameraY();
+  int rx0 = vx0 * TILE_SIZE;
+  int ry0 = VIEW_Y + vy0 * TILE_SIZE;
+  int rx1 = (vx1 + 1) * TILE_SIZE;
+  int ry1 = VIEW_Y + (vy1 + 1) * TILE_SIZE;
 
-  // Subtle torchlight flicker radius
-  float flicker = 0.25f * sinf(animTime_ * 9.0f);
-
-  // 1. Draw tiles
-  for (int vy = 0; vy < VIEW_H; ++vy) {
+  // 1. Draw tiles inside the dirty tile box
+  for (int vy = vy0; vy <= vy1; ++vy) {
     int my = camY + vy;
     int sy = VIEW_Y + vy * TILE_SIZE;
-    for (int vx = 0; vx < VIEW_W; ++vx) {
+    for (int vx = vx0; vx <= vx1; ++vx) {
       int mx = camX + vx;
-      uint8_t v = vis_[my][mx];
-      if (v == VIS_UNSEEN) continue;
-
       int sx = vx * TILE_SIZE;
+      uint8_t v = vis_[my][mx];
+
+      if (v == VIS_UNSEEN) {
+        g.fillRect(sx, sy, TILE_SIZE, TILE_SIZE, COL_VOID);
+        continue;
+      }
+
       uint8_t t = tiles_[my][mx];
 
       if (v == VIS_EXPLORED) {
         if (t == TILE_WALL) {
-          g.fillRect(sx, sy, TILE_SIZE, TILE_SIZE, COL_FOG_WALL);
-          g.drawFastHLine(sx, sy + TILE_SIZE - 1, TILE_SIZE, COL_VOID);
+          g.fillRect(sx, sy, TILE_SIZE, TILE_SIZE, COL_VOID);
+          disp.drawMask16(rogue_spr::WALL_MASK, sx, sy, rogue_spr::COL_WALL_FOG);
         } else {
           g.fillRect(sx, sy, TILE_SIZE, TILE_SIZE, COL_FOG_FLOOR);
           if (t == TILE_STAIRS) {
-            for (int s = 0; s < 4; ++s) {
-              g.fillRect(sx + 2 + s * 2, sy + 2 + s * 3, 12 - s * 2, 2, COL_FOG_STAIRS);
-            }
+            disp.drawMask16(rogue_spr::STAIRS_MASK, sx, sy, rogue_spr::COL_OBJ_FOG);
           } else if (t == TILE_CHEST_CLOSED) {
-            g.drawRect(sx + 3, sy + 4, 10, 8, COL_FOG_STAIRS);
+            disp.drawMask16(rogue_spr::CHEST_MASK, sx, sy, rogue_spr::COL_OBJ_FOG);
           }
         }
         continue;
@@ -1106,98 +1444,92 @@ void RoguelikeGame::renderDungeon(sdk::Console& console) {
 
       // VIS_VISIBLE
       if (t == TILE_WALL) {
-        bool wallFront = (my + 1 < MAP_H && tiles_[my + 1][mx] != TILE_WALL);
-        g.fillRect(sx, sy, TILE_SIZE, TILE_SIZE, COL_WALL_TOP);
-        if (wallFront) {
-          g.fillRect(sx, sy + 10, TILE_SIZE, 6, COL_WALL_FRONT);
-          g.drawFastHLine(sx, sy + 10, TILE_SIZE, COL_WALL_MORTAR);
-          g.drawFastVLine(sx + 7, sy + 10, 6, COL_WALL_MORTAR);
-        }
-        g.drawFastHLine(sx, sy + 5, TILE_SIZE, COL_WALL_MORTAR);
-        g.drawFastVLine(sx + ((mx + my) & 1 ? 4 : 11), sy, 5, COL_WALL_MORTAR);
-        g.drawFastVLine(sx + ((mx + my) & 1 ? 12 : 5), sy + 5, 5, COL_WALL_MORTAR);
+        g.fillRect(sx, sy, TILE_SIZE, TILE_SIZE, COL_WALL_MORTAR);
+        disp.drawMask16(rogue_spr::WALL_MASK, sx, sy, rogue_spr::COL_WALL);
       } else {
-        float dist = sqrtf(static_cast<float>((mx - playerX_) * (mx - playerX_) +
-                                              (my - playerY_) * (my - playerY_)));
-        uint16_t floorCol = (dist < 2.6f + flicker) ? COL_FLOOR_WARM
-                          : (((mx + my) & 1) ? COL_FLOOR_A : COL_FLOOR_B);
+        uint16_t floorCol = ((mx + my) & 1) ? COL_FLOOR_A : COL_FLOOR_B;
         g.fillRect(sx, sy, TILE_SIZE, TILE_SIZE, floorCol);
-        // Subtle stone speck
-        if (((mx * 37 + my * 17) & 7) == 0) {
-          g.drawPixel(sx + 5, sy + 10, COL_WALL_MORTAR);
-          g.drawPixel(sx + 11, sy + 4, COL_WALL_MORTAR);
+        if (t == TILE_FLOOR && ((mx * 37 + my * 17) & 7) == 0) {
+          disp.drawMask16(rogue_spr::FLOOR_SPECK_MASK, sx, sy, rogue_spr::COL_COBBLE);
         }
 
         if (t == TILE_STAIRS) {
-          // Glowing descending stone staircase
-          g.fillRect(sx + 1, sy + 1, 14, 14, sdk::Colors::rgb(20, 18, 28));
-          g.drawRect(sx + 1, sy + 1, 14, 14, COL_GOLD);
-          for (int s = 0; s < 4; ++s) {
-            g.fillRect(sx + 2 + s * 2, sy + 3 + s * 3, 12 - s * 2, 2,
-                       (s == 0) ? COL_GOLD : sdk::Colors::rgb(168, 152, 118));
-          }
+          disp.drawMask16(rogue_spr::STAIRS_MASK, sx, sy, rogue_spr::COL_GOLD);
         } else if (t == TILE_CHEST_CLOSED) {
-          disp.drawSprite(rogue_spr::makeSprite(rogue_spr::CHEST_BITS), sx, sy, 1);
+          disp.drawMask16(rogue_spr::CHEST_MASK, sx, sy, rogue_spr::COL_TAN);
         } else if (t == TILE_CHEST_OPEN) {
-          g.drawRect(sx + 3, sy + 6, 10, 7, sdk::Colors::rgb(112, 74, 34));
-          g.fillRect(sx + 4, sy + 7, 8, 5, sdk::Colors::rgb(28, 20, 18));
+          disp.drawMask16(rogue_spr::CHEST_OPEN_MASK, sx, sy, rogue_spr::COL_PLUM);
         }
       }
     }
   }
 
-  // 2. Draw visible floor items
+  // 2. Draw visible floor items inside dirty tile box
   for (int i = 0; i < MAX_ITEMS; ++i) {
     const FloorItem& it = items_[i];
     if (!it.active || vis_[it.y][it.x] != VIS_VISIBLE) continue;
     int vx = it.x - camX;
     int vy = it.y - camY;
-    if (vx < 0 || vx >= VIEW_W || vy < 0 || vy >= VIEW_H) continue;
-    int bob = (static_cast<int>(animTime_ * 3.0f + i) & 1);
-    disp.drawSprite(itemSprite(it.type), vx * TILE_SIZE, VIEW_Y + vy * TILE_SIZE - bob, 1);
+    if (vx < vx0 || vx > vx1 || vy < vy0 || vy > vy1) continue;
+    MaskSpec spec = itemMask(it.type);
+    disp.drawMask16(spec.mask, vx * TILE_SIZE, VIEW_Y + vy * TILE_SIZE, spec.color);
   }
 
-  // 3. Draw visible enemies + mini HP bars
+  // 3. Draw visible enemies (+ mini HP bars) intersecting dirty rect
   for (int i = 0; i < MAX_ENEMIES; ++i) {
     const Enemy& e = enemies_[i];
     if (!e.alive || vis_[e.y][e.x] != VIS_VISIBLE) continue;
     int vx = e.x - camX;
     int vy = e.y - camY;
-    if (vx < 0 || vx >= VIEW_W || vy < 0 || vy >= VIEW_H) continue;
+    if (vx < -1 || vx > VIEW_W || vy < -1 || vy > VIEW_H) continue;
 
     int sx = vx * TILE_SIZE + static_cast<int>(e.bumpX);
     int sy = VIEW_Y + vy * TILE_SIZE + static_cast<int>(e.bumpY);
-    disp.drawSprite(enemySprite(e.type), sx, sy, 1, e.facingLeft);
+    if (sx + TILE_SIZE <= rx0 || sx >= rx1 || sy + TILE_SIZE <= ry0 || sy - 2 >= ry1) continue;
+
+    MaskSpec spec = enemyMask(e.type);
+    disp.drawMask16(spec.mask, sx, sy, spec.color, 1, e.facingLeft);
 
     if (e.hp < e.maxHp || e.type == ENEMY_BOSS) {
       int barW = 12;
       int fill = max(1, (barW * e.hp) / max(1, static_cast<int>(e.maxHp)));
-      g.fillRect(sx + 2, sy - 2, barW, 2, sdk::Colors::Black);
-      g.fillRect(sx + 2, sy - 2, fill, 2, (e.type == ENEMY_BOSS) ? COL_GOLD : COL_CRIMSON);
+      if (sy - 2 >= VIEW_Y) {
+        g.fillRect(sx + 2, sy - 2, barW, 2, COL_VOID);
+        g.fillRect(sx + 2, sy - 2, fill, 2, (e.type == ENEMY_BOSS) ? COL_GOLD : COL_CRIMSON);
+      }
     }
   }
 
-  // 4. Draw Player Hero
+  // 4. Draw Player Hero if intersecting dirty rect
   int px = (playerX_ - camX) * TILE_SIZE + static_cast<int>(playerBumpX_);
   int py = VIEW_Y + (playerY_ - camY) * TILE_SIZE + static_cast<int>(playerBumpY_);
-  disp.drawSprite(rogue_spr::makeSprite(rogue_spr::HERO_BITS), px, py, 1, playerFacingLeft_);
+  if (px + TILE_SIZE > rx0 && px < rx1 && py + TILE_SIZE > ry0 && py < ry1) {
+    disp.drawMask16(rogue_spr::HERO_MASK, px, py, rogue_spr::COL_CYAN, 1, playerFacingLeft_);
+  }
 
   // 5. Expanding Nova Scroll shockwave ring
   if (novaRingTimer_ > 0.0f) {
     float prog = 1.0f - (novaRingTimer_ / 0.36f);
     int r = 6 + static_cast<int>(prog * 54.0f);
-    g.drawCircle(px + 8, py + 8, r, COL_CYAN);
-    if (r > 2) g.drawCircle(px + 8, py + 8, r - 2, sdk::Colors::White);
+    int cx = px + 8;
+    int cy = py + 8;
+    prevNovaR_ = r;
+    prevNovaCx_ = cx;
+    prevNovaCy_ = cy;
+    g.drawCircle(cx, cy, r, COL_CYAN);
+    if (r > 2) g.drawCircle(cx, cy, r - 2, COL_CREAM);
   }
 
-  // 6. Floating combat / loot numbers
+  // 6. Floating combat / loot numbers intersecting dirty rect
   for (int i = 0; i < MAX_FLOATERS; ++i) {
     const FloatingText& fl = floaters_[i];
     if (!fl.active) continue;
     int sx = static_cast<int>(fl.worldX) - camX * TILE_SIZE;
     int sy = VIEW_Y + static_cast<int>(fl.worldY) - camY * TILE_SIZE;
-    if (sx >= -16 && sx < 320 && sy >= VIEW_Y && sy < VIEW_Y + VIEW_H * TILE_SIZE) {
-      disp.drawText(fl.text, sx + 1, sy + 1, sdk::Colors::Black, 1);
+    int fw = static_cast<int>(strlen(fl.text)) * 6 + 1;
+    if (sx + fw <= rx0 || sx >= rx1 || sy + 9 <= ry0 || sy >= ry1) continue;
+    if (sx >= 0 && sx < 320 && sy >= VIEW_Y && sy <= VIEW_Y + VIEW_H * TILE_SIZE - 9) {
+      disp.drawText(fl.text, sx + 1, sy + 1, COL_VOID, 1);
       disp.drawText(fl.text, sx, sy, fl.color, 1);
     }
   }
@@ -1209,6 +1541,28 @@ void RoguelikeGame::renderDungeon(sdk::Console& console) {
   }
 }
 
+void RoguelikeGame::renderHitBorder(sdk::Console& console) {
+  auto& disp = console.display;
+  auto& g = disp.gfx();
+  constexpr int VP_H = VIEW_H * TILE_SIZE;
+
+  if (hitFlashTimer_ > 0.0f) {
+    g.drawRect(0, VIEW_Y, 320, VP_H, COL_CRIMSON);
+    g.drawRect(1, VIEW_Y + 1, 318, VP_H - 2, COL_CRIMSON);
+  } else {
+    // Restore only the perimeter tile ring into the canvas before flushing the 2px strips
+    renderDungeonRegion(console, 0, 0, VIEW_W - 1, 0);
+    renderDungeonRegion(console, 0, VIEW_H - 1, VIEW_W - 1, VIEW_H - 1);
+    renderDungeonRegion(console, 0, 1, 0, VIEW_H - 2);
+    renderDungeonRegion(console, VIEW_W - 1, 1, VIEW_W - 1, VIEW_H - 2);
+  }
+
+  disp.presentRect(0, VIEW_Y, 320, 2);
+  disp.presentRect(0, VIEW_Y + VP_H - 2, 320, 2);
+  disp.presentRect(0, VIEW_Y + 2, 2, VP_H - 4);
+  disp.presentRect(318, VIEW_Y + 2, 2, VP_H - 4);
+}
+
 void RoguelikeGame::renderBottomBar(sdk::Console& console) {
   auto& disp = console.display;
   auto& g = disp.gfx();
@@ -1217,56 +1571,73 @@ void RoguelikeGame::renderBottomBar(sdk::Console& console) {
   g.fillRect(0, y, 320, 26, COL_HUD_BG);
   g.drawFastHLine(0, y, 320, COL_HUD_BORDER);
 
-  // Combat log text (clipped to left ~33 chars)
+  // Combat log text (left ~33 chars)
   disp.drawText(logText_, 6, y + 9, logColor_, 1);
 
-  // Quick-action pill A (Stairs or Potion)
+  // Quick-action Slot A (Kenney Stairs or Potion icon + key badge)
   bool onStairs = (tiles_[playerY_][playerX_] == TILE_STAIRS);
-  char pillA[12];
+  char labelA[8];
   uint16_t colA;
+  const uint16_t* iconA;
   if (onStairs) {
-    snprintf(pillA, sizeof(pillA), "A:Down");
+    snprintf(labelA, sizeof(labelA), "A");
     colA = COL_GOLD;
+    iconA = rogue_spr::STAIRS_MASK;
   } else {
-    snprintf(pillA, sizeof(pillA), "A:P%d", potions_);
-    colA = (potions_ > 0) ? COL_CRIMSON : sdk::Colors::MidGray;
+    snprintf(labelA, sizeof(labelA), "A:%d", potions_);
+    colA = (potions_ > 0) ? COL_CRIMSON : COL_HUD_BORDER;
+    iconA = rogue_spr::POTION_MASK;
   }
-  g.fillRoundRect(216, y + 4, 48, 18, 3, sdk::Colors::rgb(28, 32, 48));
-  g.drawRoundRect(216, y + 4, 48, 18, 3, colA);
-  int wA = static_cast<int>(strlen(pillA)) * 6;
-  disp.drawText(pillA, 216 + (48 - wA) / 2, y + 9, colA, 1);
+  g.fillRect(212, y + 3, 50, 20, COL_PANEL_INNER);
+  g.drawRect(212, y + 3, 50, 20, colA);
+  disp.drawMask16(iconA, 214, y + 5, colA);
+  disp.drawText(labelA, 232, y + 9, colA, 1);
 
-  // Quick-action pill B (Nova Scroll or Wait)
-  char pillB[12];
+  // Quick-action Slot B (Kenney Nova Scroll or Wait Hourglass icon + key badge)
+  char labelB[8];
   uint16_t colB;
+  const uint16_t* iconB;
   if (scrolls_ > 0) {
-    snprintf(pillB, sizeof(pillB), "B:N%d", scrolls_);
+    snprintf(labelB, sizeof(labelB), "B:%d", scrolls_);
     colB = COL_CYAN;
+    iconB = rogue_spr::SCROLL_MASK;
   } else {
-    snprintf(pillB, sizeof(pillB), "B:Wait");
-    colB = sdk::Colors::LightGray;
+    snprintf(labelB, sizeof(labelB), "B");
+    colB = COL_MUTED;
+    iconB = rogue_spr::UI_HOURGLASS;
   }
-  g.fillRoundRect(268, y + 4, 48, 18, 3, sdk::Colors::rgb(28, 32, 48));
-  g.drawRoundRect(268, y + 4, 48, 18, 3, colB);
-  int wB = static_cast<int>(strlen(pillB)) * 6;
-  disp.drawText(pillB, 268 + (48 - wB) / 2, y + 9, colB, 1);
+  g.fillRect(266, y + 3, 50, 20, COL_PANEL_INNER);
+  g.drawRect(266, y + 3, 50, 20, colB);
+  disp.drawMask16(iconB, 268, y + 5, colB);
+  disp.drawText(labelB, 286, y + 9, colB, 1);
+
+  lastBarPotions_ = potions_;
+  lastBarScrolls_ = scrolls_;
+  lastBarOnStairs_ = onStairs;
+  lastBarLogCol_ = logColor_;
+  strncpy(lastBarLog_, logText_, sizeof(lastBarLog_) - 1);
+  lastBarLog_[sizeof(lastBarLog_) - 1] = '\0';
 }
 
 void RoguelikeGame::renderMinimap(sdk::Console& console) {
   auto& disp = console.display;
   auto& g = disp.gfx();
 
-  constexpr int mx = 42, my = 34, mw = 236, mh = 168;
-  disp.drawPanel(mx, my, mw, mh, sdk::Colors::rgb(14, 18, 28), COL_GOLD);
-  disp.drawText("FLOOR MAP", mx + 10, my + 8, COL_GOLD, 1);
+  // Centered 16x11 Kenney rounded RPG modal (256x176)
+  constexpr int mx = 32, my = 32, mw = 256;
+  drawKenneyPanel(disp, mx, my, 16, 11, COL_HUD_BG, COL_GOLD, false);
+
+  disp.drawMask16(rogue_spr::UI_MAP, mx + 12, my + 9, COL_TAN);
+  disp.drawText("FLOOR MAP", mx + 30, my + 13, COL_GOLD, 1);
 
   char fBuf[20];
-  snprintf(fBuf, sizeof(fBuf), "F%d  Kills:%d", floor_, kills_);
-  disp.drawText(fBuf, mx + mw - 82, my + 8, sdk::Colors::LightGray, 1);
+  snprintf(fBuf, sizeof(fBuf), "F%d  K:%d", floor_, kills_);
+  int fw = static_cast<int>(strlen(fBuf)) * 6;
+  disp.drawText(fBuf, mx + mw - 14 - fw, my + 13, COL_MUTED, 1);
 
   // 32x24 tiles at 4x4 px = 128x96 map on left side of modal
-  constexpr int mapX = mx + 10;
-  constexpr int mapY = my + 24;
+  constexpr int mapX = mx + 14;
+  constexpr int mapY = my + 29;
   g.fillRect(mapX - 1, mapY - 1, MAP_W * 4 + 2, MAP_H * 4 + 2, COL_VOID);
   g.drawRect(mapX - 1, mapY - 1, MAP_W * 4 + 2, MAP_H * 4 + 2, COL_HUD_BORDER);
 
@@ -1277,8 +1648,8 @@ void RoguelikeGame::renderMinimap(sdk::Console& console) {
       uint8_t t = tiles_[y][x];
       uint16_t col = (t == TILE_WALL) ? COL_WALL_TOP
                    : (t == TILE_STAIRS) ? COL_GOLD
-                   : (t == TILE_CHEST_CLOSED) ? COL_CYAN
-                   : sdk::Colors::rgb(30, 36, 52);
+                   : (t == TILE_CHEST_CLOSED) ? COL_TAN
+                   : COL_FLOOR_A;
       g.fillRect(mapX + x * 4, mapY + y * 4, 4, 4, col);
     }
   }
@@ -1293,24 +1664,31 @@ void RoguelikeGame::renderMinimap(sdk::Console& console) {
   // Player marker
   g.fillRect(mapX + playerX_ * 4, mapY + playerY_ * 4, 4, 4, COL_HP_GREEN);
 
-  // Right-side stats summary
+  // Right-side stats summary with Kenney 1-Bit icons
   int sx = mapX + MAP_W * 4 + 10;
   char sbuf[20];
-  snprintf(sbuf, sizeof(sbuf), "HP: %d/%d", hp_, maxHp_);
-  disp.drawText(sbuf, sx, mapY + 2, COL_HP_GREEN, 1);
-  snprintf(sbuf, sizeof(sbuf), "ATK: %d", atk_);
-  disp.drawText(sbuf, sx, mapY + 16, COL_GOLD, 1);
-  snprintf(sbuf, sizeof(sbuf), "DEF: %d", def_);
-  disp.drawText(sbuf, sx, mapY + 30, COL_CYAN, 1);
-  snprintf(sbuf, sizeof(sbuf), "XP: %d/%d", xp_, xpToNext_);
-  disp.drawText(sbuf, sx, mapY + 44, sdk::Colors::White, 1);
-  snprintf(sbuf, sizeof(sbuf), "Pots: %d", potions_);
-  disp.drawText(sbuf, sx, mapY + 62, COL_CRIMSON, 1);
-  snprintf(sbuf, sizeof(sbuf), "Nova: %d", scrolls_);
-  disp.drawText(sbuf, sx, mapY + 76, COL_CYAN, 1);
+  disp.drawMask16(rogue_spr::UI_HEART_SOLID, sx, mapY + 0, COL_CRIMSON);
+  snprintf(sbuf, sizeof(sbuf), "%d/%d", hp_, maxHp_);
+  disp.drawText(sbuf, sx + 18, mapY + 4, COL_HP_GREEN, 1);
+
+  disp.drawMask16(rogue_spr::SWORD_MASK, sx, mapY + 19, COL_CREAM);
+  snprintf(sbuf, sizeof(sbuf), "ATK %d", atk_);
+  disp.drawText(sbuf, sx + 18, mapY + 23, COL_GOLD, 1);
+
+  disp.drawMask16(rogue_spr::SHIELD_MASK, sx, mapY + 38, COL_CYAN);
+  snprintf(sbuf, sizeof(sbuf), "DEF %d", def_);
+  disp.drawText(sbuf, sx + 18, mapY + 42, COL_CYAN, 1);
+
+  disp.drawMask16(rogue_spr::POTION_MASK, sx, mapY + 57, COL_CRIMSON);
+  snprintf(sbuf, sizeof(sbuf), "x%d", potions_);
+  disp.drawText(sbuf, sx + 18, mapY + 61, COL_CREAM, 1);
+
+  disp.drawMask16(rogue_spr::SCROLL_MASK, sx, mapY + 76, COL_CYAN);
+  snprintf(sbuf, sizeof(sbuf), "x%d", scrolls_);
+  disp.drawText(sbuf, sx + 18, mapY + 80, COL_CREAM, 1);
 
   // Legend & close hint
-  disp.drawText("GRN:You  GLD:Exit  RED:Foe", mx + 12, my + 132, sdk::Colors::LightGray, 1);
+  disp.drawText("GRN:You  GLD:Exit  RED:Foe", mx + 22, my + 134, COL_MUTED, 1);
   disp.drawCenteredText("SELECT / B : Close Map", my + 150, COL_GOLD, 1);
 }
 
@@ -1318,29 +1696,33 @@ void RoguelikeGame::renderGameOver(sdk::Console& console) {
   auto& disp = console.display;
   auto& g = disp.gfx();
 
-  constexpr int mx = 44, my = 44, mw = 232, mh = 148;
-  disp.drawPanel(mx, my, mw, mh, COL_HUD_BG, COL_CRIMSON);
-  g.drawRect(mx + 1, my + 1, mw - 2, mh - 2, COL_CRIMSON);
+  // Centered 16x10 Kenney rounded RPG modal (256x160)
+  constexpr int mx = 32, my = 40, mw = 256;
+  drawKenneyPanel(disp, mx, my, 16, 10, COL_HUD_BG, COL_CRIMSON, false);
 
-  disp.drawCenteredText("YOU PERISHED", my + 14, COL_CRIMSON, 2);
+  disp.drawMask16(rogue_spr::UI_SKULL, mx + 20, my + 15, COL_CRIMSON);
+  disp.drawMask16(rogue_spr::UI_SKULL, mx + mw - 36, my + 15, COL_CRIMSON);
+  disp.drawCenteredText("YOU PERISHED", my + 16, COL_CRIMSON, 2);
 
   char buf[36];
   snprintf(buf, sizeof(buf), "Floor: F%d   Level: %d   Kills: %d", floor_, level_, kills_);
-  disp.drawCenteredText(buf, my + 44, sdk::Colors::White, 1);
+  disp.drawCenteredText(buf, my + 46, COL_CREAM, 1);
 
   snprintf(buf, sizeof(buf), "Score: %lu   Gold: $%d",
            static_cast<unsigned long>(computeScore()), gold_);
-  disp.drawCenteredText(buf, my + 60, COL_GOLD, 1);
+  disp.drawCenteredText(buf, my + 62, COL_GOLD, 1);
 
   snprintf(buf, sizeof(buf), "Best: F%u  |  High Score: %lu",
            static_cast<unsigned>(bestFloor_), static_cast<unsigned long>(bestScore_));
-  disp.drawCenteredText(buf, my + 80, newRecord_ ? COL_HP_GREEN : sdk::Colors::LightGray, 1);
+  disp.drawCenteredText(buf, my + 80, newRecord_ ? COL_HP_GREEN : COL_TAN, 1);
 
   if (newRecord_) {
-    disp.drawCenteredText("* NEW HIGH SCORE! *", my + 96, COL_GOLD, 1);
+    disp.drawMask16(rogue_spr::UI_CROWN, mx + 44, my + 92, COL_GOLD);
+    disp.drawMask16(rogue_spr::UI_CROWN, mx + mw - 60, my + 92, COL_GOLD);
+    disp.drawCenteredText("NEW HIGH SCORE!", my + 96, COL_GOLD, 1);
   }
 
-  g.drawFastHLine(mx + 16, my + 112, mw - 32, COL_HUD_BORDER);
-  disp.drawCenteredText("A / SELECT: Delve Again", my + 122, COL_GOLD, 1);
-  disp.drawCenteredText("HOME: Main Menu", my + 134, sdk::Colors::LightGray, 1);
+  g.drawFastHLine(mx + 18, my + 114, mw - 36, COL_HUD_BORDER);
+  disp.drawCenteredText("A / SELECT: Delve Again", my + 123, COL_GOLD, 1);
+  disp.drawCenteredText("HOME: Main Menu", my + 137, COL_MUTED, 1);
 }
