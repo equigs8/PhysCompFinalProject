@@ -38,8 +38,8 @@
   // Real ESP32-S3 Handheld Hardware
   #define TFT_RST       -1   // Connected to ESP32 reset
   #define TFT_ROTATION  3    // Landscape orientation for physical display
-  #define TFT_SPI_FREQ  40000000
-
+  // #define TFT_SPI_FREQ  16000000
+  #define TFT_SPI_FREQ 16000000
   // Input Button Pins (Active-LOW)
   // Note: If using the PCB revision from HARDWARE_REVIEW.md, SELECT=39 and BUTTONB=42.
   #define PIN_UP      45
