@@ -1,0 +1,132 @@
+@import "tailwindcss";
+
+:root {
+  --oland-orange: #ff6b00;
+  --oland-orange-hover: #e55c00;
+  --oland-orange-light: #ff852e;
+  --oland-slate: #6b727c;
+  --oland-paper: #faf8f5;
+  --oland-ink: #232220;
+  --oland-charcoal: #1c1b18;
+  --oland-cobalt: #2554ff;
+  --oland-cobalt-hover: #1a43e0;
+  --oland-muted: #66635d;
+  --oland-border: #e6e2da;
+}
+
+@theme inline {
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--oland-paper);
+  color: var(--oland-ink);
+  font-family: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tactile-btn {
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease,
+    box-shadow 180ms ease,
+    border-color 180ms ease;
+}
+.tactile-btn:hover {
+  transform: translateY(-1px);
+}
+.tactile-btn:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+.card-lift {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease,
+    box-shadow 240ms ease,
+    background-color 200ms ease;
+}
+.card-lift:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 30px -12px rgba(28, 27, 24, 0.14);
+}
+
+.pixel-art {
+  image-rendering: pixelated;
+  shape-rendering: crispEdges;
+}
+
+/* Route / Tab switch transition */
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-transition {
+  animation: pageEnter 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Sub-tab / view switch transition */
+@keyframes tabSwap {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.tab-swap {
+  animation: tabSwap 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Staggered hero entrance */
+@keyframes heroRise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-rise {
+  animation: heroRise 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.hero-delay-1 {
+  animation-delay: 80ms;
+}
+.hero-delay-2 {
+  animation-delay: 160ms;
+}
+.hero-delay-3 {
+  animation-delay: 240ms;
+}
+.hero-delay-4 {
+  animation-delay: 340ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-transition,
+  .tab-swap,
+  .hero-rise {
+    animation: none !important;
+  }
+  .tactile-btn:hover,
+  .card-lift:hover {
+    transform: none !important;
+  }
+}
