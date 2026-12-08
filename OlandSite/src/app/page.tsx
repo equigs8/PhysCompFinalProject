@@ -98,11 +98,10 @@ export default async function HomePage() {
                   <Gamepad2 className="w-6 h-6" />
                 </div>
                 <h3 className="text-xl font-extrabold tracking-tight">
-                  Comfortable grip.
+                  Casual Gaming
                 </h3>
                 <p className="mt-2.5 text-sm sm:text-base text-[#232220]/80 leading-relaxed">
-                  Designed for 20-minute train rides and couch sessions—with a
-                  crisp D-Pad, A/B face buttons, and clean enclosed edges.
+                  Play 8-bit games on the train while reliving the world of 8bit 80's handhelds 
                 </p>
               </div>
             </ScrollReveal>
