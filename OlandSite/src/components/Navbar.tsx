@@ -9,6 +9,7 @@ const NAV_LINKS = [
   { href: "/", label: "Overview" },
   { href: "/assemble", label: "Assemble" },
   { href: "/program", label: "Program" },
+  { href: "/studio", label: "Studio" },
   { href: "/games", label: "Games" },
 ];
 

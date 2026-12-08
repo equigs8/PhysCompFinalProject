@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
+  ArrowRight,
   Code2,
   Download,
-  ExternalLink,
   Layers,
   Sparkles,
   Upload,
@@ -114,16 +114,14 @@ export default function ProgramPage() {
 
           {/* Tool Shortcuts */}
           <div className="mt-8 flex flex-wrap gap-3">
-            <a
-              href="/tools/sprite-studio.html"
-              target="_blank"
-              rel="noreferrer"
+            <Link
+              href="/studio"
               className="tactile-btn inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#ff6b00] hover:bg-[#e55c00] text-white text-sm font-extrabold shadow-sm"
             >
               <Sparkles className="w-4 h-4" />
               Open Sprite Studio
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
             <a
               href="/downloads/oland-game-template.zip"
               download
@@ -372,14 +370,12 @@ export default function ProgramPage() {
                     scaffold.
                   </p>
                 </div>
-                <a
-                  href="/tools/sprite-studio.html"
-                  target="_blank"
-                  rel="noreferrer"
+                <Link
+                  href="/studio"
                   className="tactile-btn mt-6 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#1c1b18] hover:bg-black text-[#ff852e] font-extrabold text-sm"
                 >
-                  Launch Sprite Studio <ExternalLink className="w-4 h-4" />
-                </a>
+                  Launch Sprite Studio <ArrowRight className="w-4 h-4" />
+                </Link>
               </div>
 
               <div className="card-lift rounded-3xl bg-white p-7 border border-[#e5e2d9]">

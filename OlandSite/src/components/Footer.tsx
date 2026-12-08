@@ -50,14 +50,12 @@ export default function Footer() {
             </h3>
             <ul className="mt-4 space-y-2.5 text-sm text-white/75">
               <li>
-                <a
-                  href="/tools/sprite-studio.html"
-                  target="_blank"
-                  rel="noreferrer"
+                <Link
+                  href="/studio"
                   className="hover:text-white transition-colors"
                 >
-                  Browser Sprite Studio
-                </a>
+                  Sprite Studio
+                </Link>
               </li>
               <li>
                 <a
