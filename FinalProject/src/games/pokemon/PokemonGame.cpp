@@ -371,10 +371,10 @@ void PokemonGame::onUpdate(sdk::Console& console, float dt) {
   unsigned long currentTime = millis();
 
   if (battlePhase == PHASE_GAME_OVER) {
-    if (digitalRead(PIN_BUTTONB) == LOW) {
+    if (console.input.held(sdk::BTN_B)) {
       console.requestExit();
       delay(300);
-    } else if (digitalRead(PIN_SELECT) == LOW) {
+    } else if (console.input.held(sdk::BTN_SELECT)) {
       resetPokemonBattler();
       delay(300);
     }
@@ -389,13 +389,13 @@ void PokemonGame::onUpdate(sdk::Console& console, float dt) {
     bool moved = false;
     previousPokemonSubMenuSelection = pokemonSubMenuSelection;
 
-    if (digitalRead(PIN_UP) == LOW) {
+    if (console.input.held(sdk::BTN_UP)) {
       if (pokemonSubMenuSelection >= 2) { pokemonSubMenuSelection -= 2; moved = true; }
-    } else if (digitalRead(PIN_DOWN) == LOW) {
+    } else if (console.input.held(sdk::BTN_DOWN)) {
       if (pokemonSubMenuSelection <= 1) { pokemonSubMenuSelection += 2; moved = true; }
-    } else if (digitalRead(PIN_LEFT) == LOW) {
+    } else if (console.input.held(sdk::BTN_LEFT)) {
       if (pokemonSubMenuSelection % 2 != 0) { pokemonSubMenuSelection -= 1; moved = true; }
-    } else if (digitalRead(PIN_RIGHT) == LOW) {
+    } else if (console.input.held(sdk::BTN_RIGHT)) {
       if (pokemonSubMenuSelection % 2 == 0) { pokemonSubMenuSelection += 1; moved = true; }
     }
 
@@ -406,7 +406,7 @@ void PokemonGame::onUpdate(sdk::Console& console, float dt) {
   }
 
   if (currentTime - lastButtonTime >= buttonDelay) {
-    if (digitalRead(PIN_BUTTONA) == LOW) {
+    if (console.input.held(sdk::BTN_A)) {
       lastButtonTime = currentTime;
       if (pokemonMenuSelection == 0) {
         pokemonMenuSelection = pokemonSubMenuSelection + 1;
@@ -418,7 +418,7 @@ void PokemonGame::onUpdate(sdk::Console& console, float dt) {
       }
     }
 
-    if (digitalRead(PIN_BUTTONB) == LOW) {
+    if (console.input.held(sdk::BTN_B)) {
       lastButtonTime = currentTime;
       if (pokemonMenuSelection != 0) {
         pokemonMenuSelection = 0;

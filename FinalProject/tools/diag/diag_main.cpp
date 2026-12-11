@@ -11,6 +11,7 @@ static constexpr int PIN_TFT_MOSI = 11;
 static constexpr int PIN_TFT_SCK  = 12;
 static constexpr int PIN_TFT_MISO = 13; // Unconnected on PCB J2 Pin 9 unless jumpered
 static constexpr int PIN_TFT_RST  = -1; // Tied to ESP32 RST on PCB J2 Pin 4
+static constexpr int PIN_BOOT_BTN = 0;  // Onboard BOOT button on ESP32-S3-DevKitC-1
 
 struct NamedPin {
   const char* name;
@@ -43,6 +44,9 @@ static constexpr int NUM_BTN_PINS = sizeof(BTN_PINS) / sizeof(BTN_PINS[0]);
 
 static bool prevBtnState[NUM_BTN_PINS];
 static bool toggleMode = false;
+static bool seqProbeMode = false;
+static bool manualCycleMode = false;
+static int manualStep = 0; // 0=CS, 1=DC, 2=MOSI, 3=SCK, 4=ALL ON, 5=ALL OFF
 
 void printResetReason() {
   esp_reset_reason_t r = esp_reset_reason();
@@ -58,11 +62,39 @@ void printResetReason() {
   }
 }
 
+void prepareProbeOutputs() {
+  SPI.end();
+  pinMode(PIN_TFT_CS, OUTPUT);
+  pinMode(PIN_TFT_DC, OUTPUT);
+  pinMode(PIN_TFT_MOSI, OUTPUT);
+  pinMode(PIN_TFT_SCK, OUTPUT);
+}
+
+void applyManualStep(int step) {
+  manualStep = ((step % 6) + 6) % 6;
+  prepareProbeOutputs();
+
+  const int pins[4] = { PIN_TFT_CS, PIN_TFT_DC, PIN_TFT_MOSI, PIN_TFT_SCK };
+  for (int i = 0; i < 4; i++) {
+    bool hi = (manualStep == 4) || (manualStep == i);
+    digitalWrite(pins[i], hi ? HIGH : LOW);
+  }
+
+  switch (manualStep) {
+    case 0: Serial.println("\n>>> [PIN 1/6] HIGH: CS   (GPIO  5 / J2-3)  [others LOW]"); break;
+    case 1: Serial.println("\n>>> [PIN 2/6] HIGH: DC   (GPIO  4 / J2-5)  [others LOW]"); break;
+    case 2: Serial.println("\n>>> [PIN 3/6] HIGH: MOSI (GPIO 11 / J2-6)  [others LOW]"); break;
+    case 3: Serial.println("\n>>> [PIN 4/6] HIGH: SCK  (GPIO 12 / J2-7)  [others LOW]"); break;
+    case 4: Serial.println("\n>>> [PIN 5/6] HIGH: ALL 4 SPI PINS (CS, DC, MOSI, SCK)"); break;
+    case 5: Serial.println("\n>>> [PIN 6/6] LOW:  ALL 4 SPI PINS OFF"); break;
+  }
+  Serial.println("    Tap ESP32 BOOT button (or send 'n' / Space) for next pin.");
+}
+
 void runPinElectricalCheck() {
   Serial.println("\n=== [1] SPI PIN ELECTRICAL & SHORT CHECK ===");
   SPI.end();
 
-  // Check pull-up and pull-down behavior on each pin
   for (int i = 0; i < NUM_SPI_PINS; i++) {
     int p = SPI_PINS[i].gpio;
     pinMode(p, INPUT_PULLUP);
@@ -87,7 +119,6 @@ void runPinElectricalCheck() {
     }
   }
 
-  // Check pin-to-pin shorts among CS, DC, MOSI, SCK, MISO
   bool anyShort = false;
   for (int i = 0; i < NUM_SPI_PINS; i++) {
     for (int k = 0; k < NUM_SPI_PINS; k++) {
@@ -199,11 +230,14 @@ void printButtons() {
 
 void printMenu() {
   Serial.println("\n--- Interactive Commands (send a single char) ---");
+  Serial.println("  n / Space / BOOT btn = Step to NEXT pin (CS -> DC -> MOSI -> SCK -> ALL ON -> ALL OFF)");
+  Serial.println("  c/d/m/k              = Jump directly to CS(5) / DC(4) / MOSI(11) / SCK(12)");
   Serial.println("  1 = Pin electrical & short check");
   Serial.println("  2 = Software SPI color test (BLACK / RED / BLUE)");
   Serial.println("  3 = Hardware SPI 1 MHz test + MISO readback");
   Serial.println("  4 = Hardware SPI 16 MHz test");
-  Serial.println("  5 = Toggle slow 1 Hz pin-probe mode (CS/DC/MOSI/SCK)");
+  Serial.println("  5 = Blink all 4 SPI pins together (1 Hz)");
+  Serial.println("  6 = Auto-cycle pins one by one (every 2.5s)");
   Serial.println("  b = Print all button states");
   Serial.println("-------------------------------------------------");
 }
@@ -211,6 +245,8 @@ void printMenu() {
 void setup() {
   Serial.begin(115200);
   delay(600);
+
+  pinMode(PIN_BOOT_BTN, INPUT_PULLUP);
 
   Serial.println("\n=================================================");
   Serial.println("  ESP32-S3 HANDHELD DISPLAY DIAGNOSTIC");
@@ -226,34 +262,100 @@ void setup() {
   for (int i = 0; i < NUM_BTN_PINS; i++) {
     pinMode(BTN_PINS[i].gpio, INPUT_PULLUP);
   }
-  printButtons();
 
   runPinElectricalCheck();
-  runSoftwareSpiTest();
-  runHardwareSpiTest(1000000, true);
-  runHardwareSpiTest(16000000, false);
-
   printMenu();
+
+  // Start immediately in manual pin-cycle mode on Pin 1 (CS = GPIO 5)
+  manualCycleMode = true;
+  applyManualStep(0);
 }
 
 void loop() {
+  // Onboard BOOT button (GPIO 0) steps to the next pin
+  static bool prevBootDown = false;
+  static unsigned long lastBootMs = 0;
+  bool bootDown = (digitalRead(PIN_BOOT_BTN) == LOW);
+  if (bootDown && !prevBootDown && (millis() - lastBootMs > 250)) {
+    lastBootMs = millis();
+    toggleMode = false;
+    seqProbeMode = false;
+    if (!manualCycleMode) {
+      manualCycleMode = true;
+      applyManualStep(0);
+    } else {
+      applyManualStep(manualStep + 1);
+    }
+  }
+  prevBootDown = bootDown;
+
   if (Serial.available()) {
     char c = Serial.read();
     if (c == '\r' || c == '\n') return;
     toggleMode = false;
+    seqProbeMode = false;
     switch (c) {
-      case '1': runPinElectricalCheck(); break;
-      case '2': runSoftwareSpiTest(); break;
-      case '3': runHardwareSpiTest(1000000, true); break;
-      case '4': runHardwareSpiTest(16000000, false); break;
+      case 'n':
+      case 'N':
+      case ' ':
+        if (!manualCycleMode) {
+          manualCycleMode = true;
+          applyManualStep(0);
+        } else {
+          applyManualStep(manualStep + 1);
+        }
+        break;
+      case 'c':
+      case 'C':
+        manualCycleMode = true;
+        applyManualStep(0);
+        break;
+      case 'd':
+      case 'D':
+        manualCycleMode = true;
+        applyManualStep(1);
+        break;
+      case 'm':
+      case 'M':
+        manualCycleMode = true;
+        applyManualStep(2);
+        break;
+      case 'k':
+      case 'K':
+        manualCycleMode = true;
+        applyManualStep(3);
+        break;
+      case '1':
+        manualCycleMode = false;
+        runPinElectricalCheck();
+        break;
+      case '2':
+        manualCycleMode = false;
+        runSoftwareSpiTest();
+        break;
+      case '3':
+        manualCycleMode = false;
+        runHardwareSpiTest(1000000, true);
+        break;
+      case '4':
+        manualCycleMode = false;
+        runHardwareSpiTest(16000000, false);
+        break;
       case '5':
+        manualCycleMode = false;
         toggleMode = true;
-        SPI.end();
-        pinMode(PIN_TFT_CS, OUTPUT);
-        pinMode(PIN_TFT_DC, OUTPUT);
-        pinMode(PIN_TFT_MOSI, OUTPUT);
-        pinMode(PIN_TFT_SCK, OUTPUT);
-        Serial.println("\n[5] Slow 1 Hz pin-probe mode ON (send any char to stop)");
+        prepareProbeOutputs();
+        Serial.println("\n[5] Slow 1 Hz pin-probe mode ON (send any char or tap BOOT to stop)");
+        break;
+      case '6':
+        manualCycleMode = false;
+        seqProbeMode = true;
+        prepareProbeOutputs();
+        digitalWrite(PIN_TFT_CS, LOW);
+        digitalWrite(PIN_TFT_DC, LOW);
+        digitalWrite(PIN_TFT_MOSI, LOW);
+        digitalWrite(PIN_TFT_SCK, LOW);
+        Serial.println("\n[6] Auto-cycle mode ON: CS -> DC -> MOSI -> SCK every 2.5s (send any char or tap BOOT to stop)");
         break;
       case 'b':
       case 'B':
@@ -280,7 +382,7 @@ void loop() {
     }
   }
 
-  // Slow toggle mode for multimeter probing on J2
+  // Slow toggle mode for multimeter/LED probing on J2
   if (toggleMode) {
     static unsigned long lastToggle = 0;
     static int step = 0;
@@ -294,6 +396,22 @@ void loop() {
       Serial.printf("[PROBE] CS(5), DC(4), MOSI(11), SCK(12) -> %s (%.1fV)\n",
                     hi ? "HIGH" : "LOW ", hi ? 3.3f : 0.0f);
       step++;
+    }
+  }
+
+  // Auto-cycle single-pin probe mode for LED wire-order verification
+  if (seqProbeMode) {
+    static unsigned long lastSeq = 0;
+    static int seqIdx = 0;
+    if (millis() - lastSeq >= 2500) {
+      lastSeq = millis();
+      const int pins[4] = { PIN_TFT_CS, PIN_TFT_DC, PIN_TFT_MOSI, PIN_TFT_SCK };
+      const char* names[4] = { "CS (GPIO 5)", "DC (GPIO 4)", "MOSI (GPIO 11)", "SCK (GPIO 12)" };
+      for (int i = 0; i < 4; i++) {
+        digitalWrite(pins[i], i == seqIdx ? HIGH : LOW);
+      }
+      Serial.printf("[AUTO] HIGH -> %s\n", names[seqIdx]);
+      seqIdx = (seqIdx + 1) % 4;
     }
   }
 }

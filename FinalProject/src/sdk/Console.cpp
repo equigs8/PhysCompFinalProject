@@ -52,7 +52,6 @@ void Console::exitGame() {
 
 void Console::tick() {
   unsigned long now = millis();
-  input.update(now);
   audio.update(now);
 
   if (!activeGame_) {

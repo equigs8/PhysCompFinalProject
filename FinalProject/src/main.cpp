@@ -68,57 +68,13 @@ void goHome() {
   console.audio.stop();
   currentState = STATE_NEW_MENU;
   drawNewMenu();
-  delay(300); // Debounce
+  delay(200); // Debounce
+  console.input.clearEdges();
 }
 
 void handleGeneralInput() {
-  static unsigned long lastMoveTime = 0;
-  const unsigned long moveDelay = 200;
-  unsigned long currentTime = millis();
-
-  if (currentTime - lastMoveTime >= moveDelay) {
-    bool moved = false;
-    if (digitalRead(PIN_HOME) == LOW) {
-#if DEBUG_SERIAL_BUTTONS
-      Serial.println("Home Button Pressed");
-#endif
-      moved = true;
-      goHome();
-    }
-#if DEBUG_SERIAL_BUTTONS
-    if (digitalRead(PIN_BUTTONB) == LOW) {
-      Serial.println("Button B Pressed");
-      moved = true;
-    }
-    if (digitalRead(PIN_BUTTONA) == LOW) {
-      Serial.println("Button A Pressed");
-      moved = true;
-    }
-    if (digitalRead(PIN_UP) == LOW) {
-      Serial.println("Button Up Pressed");
-      moved = true;
-    }
-    if (digitalRead(PIN_DOWN) == LOW) {
-      Serial.println("Button Down Pressed");
-      moved = true;
-    }
-    if (digitalRead(PIN_LEFT) == LOW) {
-      Serial.println("Button Left Pressed");
-      moved = true;
-    }
-    if (digitalRead(PIN_RIGHT) == LOW) {
-      Serial.println("Button Right Pressed");
-      moved = true;
-    }
-    if (digitalRead(PIN_SELECT) == LOW) {
-      Serial.println("Select Pressed");
-      moved = true;
-    }
-#endif
-
-    if (moved) {
-      lastMoveTime = currentTime;
-    }
+  if (console.input.pressed(sdk::BTN_HOME)) {
+    goHome();
   }
 }
 
@@ -139,9 +95,6 @@ void resetSettings() {
 }
 
 void handleSettingsInput() {
-  unsigned long now = millis();
-  console.input.update(now);
-  console.audio.update(now);
   settingsMenu.update(console);
   if (settingsMenu.exitRequested()) {
     goHome();
@@ -603,7 +556,7 @@ void handleNewMenuInput() {
     int totalPages = getNewMenuTotalPages();
 
     if (newMenuSelection == 6) {
-      if (digitalRead(PIN_DOWN) == LOW) {
+      if (console.input.held(sdk::BTN_DOWN)) {
         newMenuSelection = newMenuLastCol;
         moved = true;
       }
@@ -611,7 +564,7 @@ void handleNewMenuInput() {
       int row = newMenuSelection / 3;
       int col = newMenuSelection % 3;
 
-      if (digitalRead(PIN_UP) == LOW) {
+      if (console.input.held(sdk::BTN_UP)) {
         if (row == 1) {
           newMenuSelection -= 3;
         } else {
@@ -619,12 +572,12 @@ void handleNewMenuInput() {
           newMenuSelection = 6;
         }
         moved = true;
-      } else if (digitalRead(PIN_DOWN) == LOW) {
+      } else if (console.input.held(sdk::BTN_DOWN)) {
         if (row == 0) {
           newMenuSelection += 3;
           moved = true;
         }
-      } else if (digitalRead(PIN_LEFT) == LOW) {
+      } else if (console.input.held(sdk::BTN_LEFT)) {
         if (col > 0) {
           newMenuSelection -= 1;
           moved = true;
@@ -633,7 +586,7 @@ void handleNewMenuInput() {
           newMenuSelection = row * 3 + 2;
           pageChanged = true;
         }
-      } else if (digitalRead(PIN_RIGHT) == LOW) {
+      } else if (console.input.held(sdk::BTN_RIGHT)) {
         if (col < 2) {
           newMenuSelection += 1;
           moved = true;
@@ -659,12 +612,12 @@ void handleNewMenuInput() {
 
   updateNewMenuCursorAnimation();
 
-  if (digitalRead(PIN_BUTTONA) == LOW) {
+  if (console.input.pressed(sdk::BTN_A)) {
     if (newMenuSelection == 6) {
       console.audio.playSelect();
       playNewMenuSelectAnimation(6);
       settingsSelected();
-      delay(200);
+      delay(150);
     } else {
       sdk::Game* selectedGame = getNewMenuGameAtSlot(newMenuSelection);
       if (selectedGame) {
@@ -673,7 +626,7 @@ void handleNewMenuInput() {
         currentState = STATE_GAME;
         console.launchGame(selectedGame);
       }
-      delay(200);
+      delay(150);
     }
   }
 }
@@ -699,10 +652,14 @@ void setup() {
   drawNewMenu();
 
   Serial.println("Starting up...");
+  console.input.printHelp();
+  console.input.printStatus();
 }
 
 void loop() {
-  console.audio.update(millis());
+  unsigned long now = millis();
+  console.input.update(now);
+  console.audio.update(now);
   handleGeneralInput();
 
   switch (currentState) {

@@ -17,7 +17,8 @@ enum Button : uint8_t {
 };
 
 /**
- * @brief Debounced, edge-triggered input manager for all handheld buttons.
+ * @brief Debounced, edge-triggered input manager for all handheld buttons,
+ *        with live Serial Monitor logging and virtual Serial button injection.
  */
 class Input {
 public:
@@ -39,17 +40,35 @@ public:
   // Returns -1 (UP), +1 (DOWN), or 0
   int axisY() const;
 
+  // Serial Monitor helpers
+  void setSerialLogging(bool enabled) { serialLogging_ = enabled; }
+  void printHelp() const;
+  void printStatus() const;
+
+  static const char* buttonName(Button b);
+
 private:
+  void pollSerial(unsigned long nowMs);
+  void triggerVirtual(Button b, unsigned long nowMs);
+
   static constexpr uint16_t DEBOUNCE_MS = 20;
+  static constexpr uint16_t VIRTUAL_HOLD_MS = 120;
 
   uint8_t pins_[BTN_COUNT] = {};
-  bool rawState_[BTN_COUNT] = {};
+  bool physRaw_[BTN_COUNT] = {};
+  bool physStable_[BTN_COUNT] = {};
+  bool virtualActive_[BTN_COUNT] = {};
+  unsigned long virtualUntilMs_[BTN_COUNT] = {};
+
   bool stableState_[BTN_COUNT] = {};
   bool prevStableState_[BTN_COUNT] = {};
   unsigned long lastDebounceMs_[BTN_COUNT] = {};
   unsigned long pressStartMs_[BTN_COUNT] = {};
   unsigned long lastRepeatMs_[BTN_COUNT] = {};
   unsigned long lastUpdateMs_ = 0;
+
+  uint8_t escState_ = 0; // 0=normal, 1=saw ESC, 2=saw ESC+[
+  bool serialLogging_ = true;
 };
 
 } // namespace sdk

@@ -17,7 +17,8 @@
 #define TFT_CS    5
 #define TFT_DC    4
 #define TFT_SCK   12
-#define TFT_MOSI  11
+//#define TFT_MOSI  11
+#define TFT_MOSI 46
 #define TFT_MISO  -1
 
 #if defined(TARGET_WOKWI)
@@ -41,15 +42,15 @@
   // #define TFT_SPI_FREQ  16000000
   #define TFT_SPI_FREQ 16000000
   // Input Button Pins (Active-LOW)
-  // Note: If using the PCB revision from HARDWARE_REVIEW.md, SELECT=39 and BUTTONB=42.
+  // PCB mapping: UP remapped to SW10 CENTER (GPIO 47), HOME/SELECT swapped (39/40), BUTTONB=42.
   #define PIN_UP      45
   #define PIN_DOWN    2
   #define PIN_LEFT    48
   #define PIN_RIGHT   1
-  #define PIN_SELECT  16
-  #define PIN_HOME    40
+  #define PIN_SELECT  40
+  #define PIN_HOME    39
   #define PIN_BUTTONA 41
-  #define PIN_BUTTONB 17
+  #define PIN_BUTTONB 42
 #endif
 
 // Audio & Power pins (optional; define ENABLE_AUDIO to activate piezo output)

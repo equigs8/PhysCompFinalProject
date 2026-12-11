@@ -283,7 +283,7 @@ void drawTicTacToeWinningLine(int player) {
   }
 }
 
-void handleGameOver(int winner) {
+void handleGameOver(sdk::Console& console, int winner) {
   if (!gameOverScreenDrawn) {
     drawCursor(cursorX, cursorY, cursorX, cursorY);
 
@@ -309,7 +309,7 @@ void handleGameOver(int winner) {
     }
     gameOverScreenDrawn = true;
   }
-  if (digitalRead(PIN_SELECT) == LOW) {
+  if (console.input.held(sdk::BTN_SELECT)) {
     resetTicTacToe();
     delay(300);
   }
@@ -327,14 +327,13 @@ void TicTacToeGame::onEnter(sdk::Console& console) {
 }
 
 void TicTacToeGame::onUpdate(sdk::Console& console, float dt) {
-  (void)console;
   (void)dt;
 
   static unsigned long lastMoveTime = 0;
   const unsigned long moveDelay = 150;
 
   if (gameStatus != 0) {
-    handleGameOver(gameStatus);
+    handleGameOver(console, gameStatus);
     return;
   }
 
@@ -345,16 +344,16 @@ void TicTacToeGame::onUpdate(sdk::Console& console, float dt) {
   if (currentTime - lastMoveTime >= moveDelay) {
     bool moved = false;
 
-    if (digitalRead(PIN_UP) == LOW) {
+    if (console.input.held(sdk::BTN_UP)) {
       cursorY = max(0, cursorY - 1);
       moved = true;
-    } else if (digitalRead(PIN_DOWN) == LOW) {
+    } else if (console.input.held(sdk::BTN_DOWN)) {
       cursorY = min(BOARD_SIZE - 1, cursorY + 1);
       moved = true;
-    } else if (digitalRead(PIN_RIGHT) == LOW) {
+    } else if (console.input.held(sdk::BTN_RIGHT)) {
       cursorX = min(BOARD_SIZE - 1, cursorX + 1);
       moved = true;
-    } else if (digitalRead(PIN_LEFT) == LOW) {
+    } else if (console.input.held(sdk::BTN_LEFT)) {
       cursorX = max(0, cursorX - 1);
       moved = true;
     }
@@ -366,7 +365,7 @@ void TicTacToeGame::onUpdate(sdk::Console& console, float dt) {
     }
   }
 
-  if (digitalRead(PIN_BUTTONA) == LOW) {
+  if (console.input.held(sdk::BTN_A)) {
     if (board[cursorX][cursorY] == EMPTY) {
       board[cursorX][cursorY] = currentPlayer;
       drawMarker(cursorX, cursorY, currentPlayer);
