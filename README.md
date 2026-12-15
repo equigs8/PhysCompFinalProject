@@ -4,7 +4,7 @@
 
 Originally built as the final project for **MTEC 2280 (Physical Computing)** and expanded across **MTEC 2250** and **MTEC 3200**, this repository contains everything needed to fabricate, assemble, program, and share games for the console.
 
-> See the [Project Wiki](https://github.com/equigs8/PhysCompFinalProject/wiki) for additional notes and project history.
+> **Live Companion Site:** [https://olandgames.vercel.app](https://olandgames.vercel.app) · **Wiki:** [GitHub Wiki](https://github.com/equigs8/PhysCompFinalProject/wiki) · **Team:** Ethan Quigley ([@equigs8](https://github.com/equigs8)) & August ([@goosey999](https://github.com/goosey999))
 
 ---
 
@@ -155,6 +155,7 @@ npm run db:seed
 
 ```text
 PhysCompFinalProject/
+├── .github/skills/              # Project-specific AI agent skills (SDK, OlandSite, progress logging)
 ├── FinalProject/                # PlatformIO ESP32-S3 firmware, Handheld SDK, built-in games & tools
 │   ├── docs/DEV_GUIDE.md        # SDK API reference & 5-minute game development guide
 │   ├── scripts/                 # Auto-discovery build script (discover_games.py)
@@ -171,8 +172,15 @@ PhysCompFinalProject/
 ├── FinalProject_Arduino/        # Early Arduino IDE prototype sketch
 ├── OlandSite/                   # Next.js companion website (3D viewer, Web Serial flasher, Games Hub, Sprite Studio)
 ├── Assets/                      # Source pixel art, tilesheets, Aseprite files & sprites
-├── MTEC 3200/                   # UX research, Stakeholder Map, Journey Map, interviews & final presentation
+├── MTEC 3200/                   # UX research, interviews, storyboard, wireframes, system diagram & final presentation
+│   ├── Interviews/              # Interview Questions, Project 2 Interviews (P1–P4), Prototype Testing
+│   ├── docs/                    # Affinity Map, Journey Map, Synthesis, Comparative Analysis, MVP, Platform Decision, Storyboard Feedback, Usability Test, Wireframes, System Diagram
+│   └── Final Presentation/      # 11-slide interactive HTML deck, PDF & slide PNGs
 ├── MTEC2250/                    # Course presentation slides
+├── PRD.md                       # Product Requirements Document
+├── AGENTS.md                    # AI agent instructions & repository guardrails
+├── PROGRESS.md                  # Running chronological development log
+├── reflection.md                # Team reflection on research, hardware & AI-assisted engineering
 ├── HARDWARE_REVIEW.md           # Electrical, pinout, and embedded firmware review & fixes
 └── DebugingScreenProblems.md    # ILI9341 + ESP32-S3 display troubleshooting checklist
 ```
@@ -181,12 +189,18 @@ PhysCompFinalProject/
 
 ## Documentation & Reference Links
 
-### Project Docs
+### Project Docs & Course Deliverables
+- [Product Requirements Document (PRD.md)](PRD.md)
+- [AI Agent Instructions (AGENTS.md)](AGENTS.md) & [Agent Skills (.github/skills/)](.github/skills/)
+- [Development Progress Log (PROGRESS.md)](PROGRESS.md)
+- [Project Reflection (reflection.md)](reflection.md)
 - [Handheld Game Developer Guide](FinalProject/docs/DEV_GUIDE.md)
-- [Hardware & Embedded Systems Review](HARDWARE_REVIEW.md)
-- [Debugging Screen Problems](DebugingScreenProblems.md)
-- [Stakeholder Map (MTEC 3200)](MTEC%203200/StakeholderMap.md)
-- [Final Presentation (MTEC 3200)](MTEC%203200/Final%20Presentation/Oland_Final_Presentation.pdf)
+- [Hardware & Embedded Systems Review](HARDWARE_REVIEW.md) & [Debugging Screen Problems](DebugingScreenProblems.md)
+- **MTEC 3200 Research & Design Docs:**
+  - [Project 2 Interviews (P1–P4)](MTEC%203200/Interviews/Project%202%20Interviews.md) · [Stakeholder Map](MTEC%203200/StakeholderMap.md)
+  - [Affinity Map](MTEC%203200/docs/Affinity%20Map.md) · [Journey Map](MTEC%203200/docs/Journey%20Map.md) · [Synthesis](MTEC%203200/docs/Synthesis.md) · [Comparative Analysis](MTEC%203200/docs/Comparative%20Analysis.md)
+  - [MVP](MTEC%203200/docs/MVP.md) · [Platform Decision](MTEC%203200/docs/platform-decision.md) · [Storyboard Feedback (P2)](MTEC%203200/docs/storyboard-feedback-P2.md) · [Usability Test (P1)](MTEC%203200/docs/usability-test-P1.md)
+  - [UI Wireframes](MTEC%203200/docs/wireframes.jpg) · [System Data Flow Diagram](MTEC%203200/docs/system-diagram.png) · [Final Presentation (PDF)](MTEC%203200/Final%20Presentation/Oland_Final_Presentation.pdf)
 
 ### External References
 - [ESP32-S3-DevKitC-1 v1.1 User Guide](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide_v1.1.html#getting-started)
