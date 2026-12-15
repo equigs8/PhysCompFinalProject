@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Öland vertical pocket handheld body -->
+  <rect
+    x="9"
+    y="3"
+    width="46"
+    height="58"
+    rx="9"
+    fill="#ff6b00"
+    stroke="#1c1b18"
+    stroke-width="3.5"
+  />
+
+  <!-- Top TFT display -->
+  <rect
+    x="16"
+    y="10"
+    width="32"
+    height="21"
+    rx="3.5"
+    fill="#1c1b18"
+  />
+  <!-- Subtle screen glare pixel accent -->
+  <rect x="20" y="14" width="5" height="2.5" rx="1" fill="#ff852e" opacity="0.9" />
+  <rect x="27" y="14" width="2.5" height="2.5" rx="1" fill="#2554ff" />
+
+  <!-- Tactile D-Pad -->
+  <rect x="17" y="40.5" width="13" height="4.5" rx="1.4" fill="#1c1b18" />
+  <rect x="21.25" y="36.25" width="4.5" height="13" rx="1.4" fill="#1c1b18" />
+
+  <!-- A & B face buttons -->
+  <circle cx="44" cy="40" r="3.6" fill="#1c1b18" />
+  <circle cx="37.5" cy="46.5" r="3.6" fill="#1c1b18" />
+
+  <!-- Select & Home buttons -->
+  <rect x="26" y="53" width="4.5" height="2.6" rx="1.1" fill="#1c1b18" opacity="0.85" />
+  <rect x="33.5" y="53" width="4.5" height="2.6" rx="1.1" fill="#1c1b18" opacity="0.85" />
+</svg>
