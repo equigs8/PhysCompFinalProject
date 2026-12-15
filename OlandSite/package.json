@@ -6,9 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "db:seed": "node scripts/seed-supabase.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "@types/three": "^0.187.0",
     "esptool-js": "^0.7.1",
     "lucide-react": "^0.511.0",

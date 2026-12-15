@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { promises as fs } from "fs";
-import path from "path";
-import { getUploadFilePath, readGames, writeGames } from "@/lib/gamesStore";
+import { downloadGameFile } from "@/lib/gamesStore";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,49 +8,38 @@ export async function GET(
   _request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { id } = await context.params;
-  const games = await readGames();
-  const idx = games.findIndex((g) => g.id === id);
-
-  if (idx === -1) {
-    return NextResponse.json({ error: "Game not found." }, { status: 404 });
-  }
-
-  const game = games[idx];
-  const filePath = getUploadFilePath(game.fileName);
-
   try {
-    const fileBuffer = await fs.readFile(filePath);
+    const { id } = await context.params;
+    const result = await downloadGameFile(id);
 
-    games[idx] = {
-      ...game,
-      downloads: (game.downloads || 0) + 1,
-    };
-    await writeGames(games);
+    if (result.status === "not_found") {
+      return NextResponse.json({ error: "Game not found." }, { status: 404 });
+    }
 
-    const ext = path.extname(game.originalFileName).toLowerCase();
-    const contentType =
-      ext === ".zip"
-        ? "application/zip"
-        : ext === ".bin"
-          ? "application/octet-stream"
-          : "text/plain; charset=utf-8";
+    if (result.status === "file_missing") {
+      return NextResponse.json(
+        { error: "Game package file is missing on server." },
+        { status: 404 }
+      );
+    }
 
+    const { game, buffer, contentType } = result;
     const downloadName = game.originalFileName.replace(/[^a-zA-Z0-9._-]/g, "_");
 
-    return new NextResponse(fileBuffer, {
+    return new NextResponse(new Uint8Array(buffer), {
       status: 200,
       headers: {
         "Content-Type": contentType,
         "Content-Disposition": `attachment; filename="${downloadName}"`,
-        "Content-Length": String(fileBuffer.length),
+        "Content-Length": String(buffer.length),
         "Cache-Control": "no-store",
       },
     });
-  } catch {
+  } catch (err) {
+    console.error("Download error:", err);
     return NextResponse.json(
-      { error: "Game package file is missing on server." },
-      { status: 404 }
+      { error: "Failed to download game. Please try again." },
+      { status: 500 }
     );
   }
 }

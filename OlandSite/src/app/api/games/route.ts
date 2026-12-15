@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { promises as fs } from "fs";
 import path from "path";
 import crypto from "crypto";
 import {
@@ -8,11 +7,9 @@ import {
   GameEntry,
   GameIconType,
   MAX_UPLOAD_BYTES,
-  ensureStorage,
-  getUploadFilePath,
+  createGame,
   readGames,
   slugify,
-  writeGames,
 } from "@/lib/gamesStore";
 
 export const runtime = "nodejs";
@@ -38,31 +35,38 @@ const VALID_ICONS = new Set<GameIconType>([
 ]);
 
 export async function GET(request: NextRequest) {
-  const games = await readGames();
-  const { searchParams } = new URL(request.url);
-  const category = searchParams.get("category");
-  const query = searchParams.get("q")?.trim().toLowerCase();
+  try {
+    const games = await readGames();
+    const { searchParams } = new URL(request.url);
+    const category = searchParams.get("category");
+    const query = searchParams.get("q")?.trim().toLowerCase();
 
-  let filtered = games;
-  if (category && category !== "All") {
-    filtered = filtered.filter((g) => g.category === category);
-  }
-  if (query) {
-    filtered = filtered.filter(
-      (g) =>
-        g.title.toLowerCase().includes(query) ||
-        g.author.toLowerCase().includes(query) ||
-        g.tagline.toLowerCase().includes(query) ||
-        g.description.toLowerCase().includes(query)
+    let filtered = games;
+    if (category && category !== "All") {
+      filtered = filtered.filter((g) => g.category === category);
+    }
+    if (query) {
+      filtered = filtered.filter(
+        (g) =>
+          g.title.toLowerCase().includes(query) ||
+          g.author.toLowerCase().includes(query) ||
+          g.tagline.toLowerCase().includes(query) ||
+          g.description.toLowerCase().includes(query)
+      );
+    }
+
+    return NextResponse.json({ games: filtered });
+  } catch (err) {
+    console.error("Failed to fetch games:", err);
+    return NextResponse.json(
+      { error: "Failed to load games. Please try again." },
+      { status: 500 }
     );
   }
-
-  return NextResponse.json({ games: filtered });
 }
 
 export async function POST(request: NextRequest) {
   try {
-    await ensureStorage();
     const formData = await request.formData();
 
     const title = String(formData.get("title") ?? "").trim();
@@ -122,7 +126,6 @@ export async function POST(request: NextRequest) {
     const storedFileName = `${id}${ext}`;
 
     const bytes = Buffer.from(await file.arrayBuffer());
-    await fs.writeFile(getUploadFilePath(storedFileName), bytes);
 
     const category: GameCategory = VALID_CATEGORIES.has(rawCategory)
       ? rawCategory
@@ -153,11 +156,9 @@ export async function POST(request: NextRequest) {
       createdAt: new Date().toISOString(),
     };
 
-    const games = await readGames();
-    games.unshift(entry);
-    await writeGames(games);
+    const created = await createGame(entry, bytes);
 
-    return NextResponse.json({ game: entry }, { status: 201 });
+    return NextResponse.json({ game: created }, { status: 201 });
   } catch (err) {
     console.error("Upload error:", err);
     return NextResponse.json(
