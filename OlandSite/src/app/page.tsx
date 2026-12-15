@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Cpu, Code2, Gamepad2, Wrench, Download, Upload } from "lucide-react";
-import HeroShowcaseSwitcher from "@/components/HeroShowcaseSwitcher";
+import OlandModelViewer from "@/components/OlandModelViewer";
 import PixelGameIcon from "@/components/PixelGameIcon";
 import ScrollReveal from "@/components/ScrollReveal";
 import { readGames } from "@/lib/gamesStore";
@@ -44,7 +44,13 @@ export default async function HomePage() {
           </p>
 
           <div className="hero-rise hero-delay-3 mt-2 sm:mt-4">
-            <HeroShowcaseSwitcher />
+            <div className="w-full max-w-5xl mx-auto">
+              <OlandModelViewer
+                variant="hero"
+                theme="slate"
+                heightClass="h-[460px] sm:h-[580px] lg:h-[620px]"
+              />
+            </div>
           </div>
 
           <div className="hero-rise hero-delay-4 mt-8 flex flex-wrap items-center justify-center gap-4">

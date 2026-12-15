@@ -4,12 +4,14 @@ export const GAMES_BUCKET = process.env.SUPABASE_GAMES_BUCKET || "game-files";
 
 let cachedClient: SupabaseClient | null = null;
 
+function normalizeSupabaseUrl(raw: string): string {
+  return raw.trim().replace(/\/rest\/v1\/?$/i, "").replace(/\/+$/, "");
+}
+
 function getSupabaseCredentials(): { url: string; serviceRoleKey: string } | null {
-  const url = (
-    process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    process.env.SUPABASE_URL ||
-    ""
-  ).trim();
+  const url = normalizeSupabaseUrl(
+    process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || ""
+  );
   const serviceRoleKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
 
   if (!url || !serviceRoleKey) {

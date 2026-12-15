@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, Circle, Cpu } from "lucide-react";
+import { CheckCircle2, Circle, Cpu, ShoppingCart, ExternalLink } from "lucide-react";
 
 interface BomItem {
   id: string;
@@ -107,9 +107,21 @@ export default function AssembleChecklist() {
               Check off each component as you gather it on your workbench.
             </p>
           </div>
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-[#e6e2da] text-sm font-bold">
-            <span className="text-[#ff6b00]">{doneCount}</span>
-            <span className="text-[#66635d]">/ {BOM_ITEMS.length} ready</span>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <a
+              href="https://www.digikey.com/en/mylists/list/JAZ2C9N3GM"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="tactile-btn inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#ff6b00] hover:bg-[#e55c00] text-white text-sm font-extrabold shadow-sm"
+            >
+              <ShoppingCart className="w-4 h-4" />
+              Order Parts on DigiKey
+              <ExternalLink className="w-3.5 h-3.5 opacity-85" />
+            </a>
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-[#e6e2da] text-sm font-bold">
+              <span className="text-[#ff6b00]">{doneCount}</span>
+              <span className="text-[#66635d]">/ {BOM_ITEMS.length} ready</span>
+            </div>
           </div>
         </div>
 

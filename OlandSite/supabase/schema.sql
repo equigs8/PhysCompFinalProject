@@ -26,9 +26,13 @@ create table if not exists public.games (
 create index if not exists games_created_at_idx on public.games (created_at desc);
 create index if not exists games_category_idx on public.games (category);
 
--- 2. Row Level Security
+-- 2. Table Privileges & Row Level Security
 -- Reads are public; writes and storage uploads happen exclusively via the
 -- Next.js server routes using SUPABASE_SERVICE_ROLE_KEY after validation.
+grant usage on schema public to anon, authenticated, service_role;
+grant select on table public.games to anon, authenticated;
+grant all on table public.games to service_role;
+
 alter table public.games enable row level security;
 
 drop policy if exists "Public can read games" on public.games;

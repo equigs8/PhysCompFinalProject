@@ -42,8 +42,9 @@ async function main() {
   await loadEnvFile(path.join(rootDir, ".env.local"));
   await loadEnvFile(path.join(rootDir, ".env"));
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const rawUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || "";
+  const url = rawUrl.trim().replace(/\/rest\/v1\/?$/i, "").replace(/\/+$/, "");
+  const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
   const bucket = process.env.SUPABASE_GAMES_BUCKET || "game-files";
 
   if (!url || !serviceKey) {

@@ -17,11 +17,10 @@
 #define TFT_CS    5
 #define TFT_DC    4
 #define TFT_SCK   12
-//#define TFT_MOSI  11
-#define TFT_MOSI 46
 #define TFT_MISO  -1
 
 #if defined(TARGET_WOKWI)
+  #define TFT_MOSI      11   // Matches FinalProject/diagram.json (tft1:MOSI -> esp:11)
   #define TFT_RST       -1   // Wokwi diagram ties RST to GPIO 14 or ESP reset
   #define TFT_ROTATION  1    // Landscape orientation for Wokwi ILI9341
   #define TFT_SPI_FREQ  40000000
@@ -37,6 +36,7 @@
   #define PIN_BUTTONB 42
 #else
   // Real ESP32-S3 Handheld Hardware
+  #define TFT_MOSI      46   // Jumper fix on physical PCB (originally GPIO 11)
   #define TFT_RST       -1   // Connected to ESP32 reset
   #define TFT_ROTATION  3    // Landscape orientation for physical display
   // #define TFT_SPI_FREQ  16000000

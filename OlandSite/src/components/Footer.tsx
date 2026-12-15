@@ -59,6 +59,16 @@ export default function Footer() {
               </li>
               <li>
                 <a
+                  href="https://www.digikey.com/en/mylists/list/JAZ2C9N3GM"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white transition-colors"
+                >
+                  Buy Components (DigiKey)
+                </a>
+              </li>
+              <li>
+                <a
                   href="/downloads/oland-game-template.zip"
                   download
                   className="hover:text-white transition-colors"

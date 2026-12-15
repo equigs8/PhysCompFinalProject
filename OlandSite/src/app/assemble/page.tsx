@@ -1,6 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertTriangle, Download, ArrowRight, Wrench, Usb } from "lucide-react";
+import {
+  AlertTriangle,
+  Download,
+  ArrowRight,
+  Wrench,
+  Usb,
+  ShoppingCart,
+  ExternalLink,
+} from "lucide-react";
 import AssembleChecklist from "@/components/AssembleChecklist";
 import CodeBlock from "@/components/CodeBlock";
 import OlandModelViewer from "@/components/OlandModelViewer";
@@ -79,6 +87,16 @@ export default function AssemblePage() {
             >
               <Usb className="w-4 h-4" />
               Flash Öland OS (USB-C)
+            </a>
+            <a
+              href="https://www.digikey.com/en/mylists/list/JAZ2C9N3GM"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="tactile-btn inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white hover:bg-[#faf8f5] text-[#232220] text-sm font-extrabold border border-black/15 shadow-sm"
+            >
+              <ShoppingCart className="w-4 h-4 text-[#ff6b00]" />
+              Buy Components (DigiKey)
+              <ExternalLink className="w-3.5 h-3.5 text-[#66635d]" />
             </a>
             <a
               href="/downloads/oland-case.stl"

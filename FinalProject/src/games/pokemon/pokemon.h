@@ -2,106 +2,181 @@
 #define POKEMON_H
 
 #include <Arduino.h>
+#include <string.h>
 #include "move.h"
 
+class Pokemon {
+private:
+  const char* _name;
+  int _health;
+  int _maxHealth;
+  int _level;
+  Move _moveSet[4];
 
-class Pokemon{
-    private:
-    const char * _name;
-    int _health;
-    int _maxHealth;
-    int _level;
-    Move _moveSet[4];
+  const uint16_t* _sprite;
+  int _spriteWidth;
+  int _spriteHeight;
 
-    const uint16_t* _sprite;
-    int _spriteWidth;
-    int _spriteHeight;
+  ElementType _type;
+  int _speciesId;
+  int _atkStage; // -3 to +3
+  int _defStage; // -3 to +3
 
-
-    public:
-    Pokemon(){
-        _sprite = nullptr;
+  static ElementType inferSpeciesType(const char* name) {
+    if (!name) return ElementType::Normal;
+    if (strcmp(name, "Leafle") == 0 || strcmp(name, "Mantiscythe") == 0 ||
+        strcmp(name, "Katanid") == 0) {
+      return ElementType::Grass;
     }
-    /*
-    * @brief Constructor for Pokemon
-    * @param name Name of the Pokemon
-    * @param maxHealth Maximum health of the Pokemon
-    * @param level Level of the Pokemon
-    */
-    Pokemon(const char * name, int maxHealth, int level, Move moves[], const uint16_t* sprite, int spriteWidth, int spriteHeight){
-        _name = name;
-        _maxHealth = maxHealth;
-        _health = _maxHealth;
-        _level = level;
+    if (strcmp(name, "Finpup") == 0 || strcmp(name, "Hammerfat") == 0 ||
+        strcmp(name, "Anchorjaw") == 0) {
+      return ElementType::Water;
+    }
+    if (strcmp(name, "Kitflare") == 0 || strcmp(name, "Spiritail") == 0 ||
+        strcmp(name, "Omenmask") == 0) {
+      return ElementType::Fire;
+    }
+    return ElementType::Normal;
+  }
 
-        _sprite = sprite;
-        _spriteWidth = spriteWidth;
-        _spriteHeight = spriteHeight;
+public:
+  Pokemon()
+      : _name("None"),
+        _health(0),
+        _maxHealth(1),
+        _level(1),
+        _sprite(nullptr),
+        _spriteWidth(0),
+        _spriteHeight(0),
+        _type(ElementType::Normal),
+        _speciesId(-1),
+        _atkStage(0),
+        _defStage(0) {}
 
+  Pokemon(const char* name, int maxHealth, int level, Move moves[],
+          const uint16_t* sprite, int spriteWidth, int spriteHeight)
+      : _name(name ? name : "None"),
+        _health(maxHealth > 0 ? maxHealth : 1),
+        _maxHealth(maxHealth > 0 ? maxHealth : 1),
+        _level(level > 0 ? level : 1),
+        _sprite(sprite),
+        _spriteWidth(spriteWidth),
+        _spriteHeight(spriteHeight),
+        _type(inferSpeciesType(name)),
+        _speciesId(-1),
+        _atkStage(0),
+        _defStage(0) {
+    for (int i = 0; i < 4; i++) {
+      _moveSet[i] = moves[i];
+    }
+  }
 
-        for (int i = 0; i < 4; i++) {
-                _moveSet[i] = moves[i];
-        }
-    }
+  const char* getName() const { return _name; }
+  char* getNonConstName() const { return const_cast<char*>(_name); }
 
-    const char * getName(){
-        return _name;
-    }
-    char * getNonConstName(){
-        return const_cast<char*>(static_cast<const char*>(getName()));
-    }
+  const uint16_t* getSprite() const { return _sprite; }
+  int getSpriteWidth() const { return _spriteWidth; }
+  int getSpriteHeight() const { return _spriteHeight; }
 
-    const uint16_t* getSprite(){
-        return _sprite;
-    }
+  int getHealth() const { return _health; }
+  int getMaxHealth() const { return _maxHealth; }
+  int getLevel() const { return _level; }
+  bool isFainted() const { return _health <= 0; }
 
-    int getSpriteWidth(){
-        return _spriteWidth;
-    }
+  ElementType getType() const { return _type; }
+  void setType(ElementType type) { _type = type; }
 
-    int getSpriteHeight(){
-        return _spriteHeight;
-    }
+  int getSpeciesId() const { return _speciesId; }
+  void setSpeciesId(int id) { _speciesId = id; }
 
-    int getHealth(){
-        return _health;
-    }
+  int getAtkStage() const { return _atkStage; }
+  int getDefStage() const { return _defStage; }
 
-    int getLevel(){
-        return _level;
-    }
+  void resetStages() {
+    _atkStage = 0;
+    _defStage = 0;
+  }
 
-    int getMaxHealth(){
-        return _maxHealth;
-    }
+  bool modifyAtkStage(int delta) {
+    int prev = _atkStage;
+    _atkStage += delta;
+    if (_atkStage > 3) _atkStage = 3;
+    if (_atkStage < -3) _atkStage = -3;
+    return _atkStage != prev;
+  }
 
-    void takeDamage(int damage){
-        _health -= damage;
-    }
-    
-    void heal(int amount){
-        _health += amount;
-        if(_health > _maxHealth){
-            _health = _maxHealth;
-        }
-    }
+  bool modifyDefStage(int delta) {
+    int prev = _defStage;
+    _defStage += delta;
+    if (_defStage > 3) _defStage = 3;
+    if (_defStage < -3) _defStage = -3;
+    return _defStage != prev;
+  }
 
-    Move getMove(int index){
-        if (index >= 0 && index < 4) {
-                return _moveSet[index];
-        }
-        return Move();
+  float getAtkMultiplier() const {
+    return (_atkStage >= 0) ? (1.0f + 0.20f * _atkStage)
+                            : (1.0f / (1.0f - 0.25f * _atkStage));
+  }
+
+  float getDefMultiplier() const {
+    return (_defStage >= 0) ? (1.0f + 0.22f * _defStage)
+                            : (1.0f / (1.0f - 0.25f * _defStage));
+  }
+
+  void takeDamage(int damage) {
+    if (damage < 0) damage = 0;
+    _health -= damage;
+    if (_health < 0) _health = 0;
+  }
+
+  void heal(int amount) {
+    if (amount <= 0) return;
+    _health += amount;
+    if (_health > _maxHealth) _health = _maxHealth;
+  }
+
+  void fullRestore() {
+    _health = _maxHealth;
+    resetStages();
+    for (int i = 0; i < 4; i++) {
+      _moveSet[i].resetPP();
     }
-    Move getMoveByName(const char * name){
-        for (int i = 0; i < 4; i++){
-            if (strcmp(_moveSet[i].getName(), name) == 0){
-                return _moveSet[i];
-            }
-        }
-        return Move(0, "None", 0);
+  }
+
+  void restoreAllPP(int amount) {
+    for (int i = 0; i < 4; i++) {
+      _moveSet[i].restorePP(amount);
     }
+  }
+
+  bool hasAnyPP() const {
+    for (int i = 0; i < 4; i++) {
+      if (_moveSet[i].hasPP()) return true;
+    }
+    return false;
+  }
+
+  Move getMove(int index) const {
+    if (index >= 0 && index < 4) {
+      return _moveSet[index];
+    }
+    return Move();
+  }
+
+  Move& getMoveRef(int index) {
+    if (index < 0 || index >= 4) index = 0;
+    return _moveSet[index];
+  }
+
+  Move getMoveByName(const char* name) const {
+    if (!name) return Move(0, "None", 0);
+    for (int i = 0; i < 4; i++) {
+      if (strcmp(_moveSet[i].getName(), name) == 0) {
+        return _moveSet[i];
+      }
+    }
+    return Move(0, "None", 0);
+  }
 };
-
-
 
 #endif // POKEMON_H
